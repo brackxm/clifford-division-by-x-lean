@@ -1,0 +1,15 @@
+# Lake packages and build outputs
+**/.lake/
+**/__pycache__/
+.DS_Store
+._*
+
+# LaTeX outputs; the manuscript source is tracked
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.toc
+/paper/*.xdv
+/paper/*.synctex.gz
+/paper/*.pdf
+/build.log

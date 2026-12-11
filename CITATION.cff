@@ -1,0 +1,80 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Division by the vector variable in Clifford distribution theory: Lean formalization"
+type: software
+authors:
+  - family-names: "Brackx"
+    given-names: "Michael"
+abstract: >-
+  A Lean 4 / mathlib formalization of every result of the note "Division
+  by the vector variable in Clifford distribution theory", on
+  distributions on R^m with values in the complexified Clifford algebra
+  C (x) R_{0,m}. The continuous solutions of xS = 0 are exactly the
+  P(∂_1, ..., ∂_m)δ with P a left monogenic polynomial, and those of
+  r^2 S = 0 the P(∂_1, ..., ∂_m)δ with P harmonic; so the lemma that the solutions
+  of xS = 0 are only the multiples delta c holds for m = 1 and fails for
+  every m >= 2, and for m >= 2 continuity cannot be dropped. The
+  formalization describes all continuous, and for tempered T all tempered,
+  solutions of xS = T, r^2 S = T and of x^n S = T, r^(2n) S = T; determines
+  exactly when a homogeneous solution is unique; proves existence off the
+  exceptional degrees and decides it at them by finitely many moments
+  against one test function, for every admissible cutoff; computes the
+  dimensions and a parametrization of the homogeneous null-solutions;
+  refutes the affected printed statements of the sources by continuous
+  distributions, among them the uniqueness claims at the poles of the
+  families T_lambda, U_lambda and for the signum partners d_j and d_k d_j
+  of the Cartesian derivatives; transfers the results to
+  signumdistributions; and settles the case m = 1, where the printed lemma
+  and uniqueness conditions hold, those with a symmetry condition read with
+  the parity of the sources' Definition 10.
+  lean/DivisionByX.lean restates each result of the note in paper order;
+  scripts/check_all.sh builds the project and checks that every restatement
+  uses only the axioms propext, Classical.choice and Quot.sound, that the
+  Lean names cited in the note are exactly the restatements and exist, and
+  runs mathlib's linters and checks for duplicate, unused and removable
+  declarations and imports and for the layering of the folders. The project
+  vendors an unmodified subset of clifford-analysis-lean (163 modules of
+  its release 0.5.0) and builds without a separate checkout of it.
+keywords:
+  - Clifford analysis
+  - distributions
+  - division problem
+  - monogenic polynomials
+  - homogeneous distributions
+  - signumdistributions
+  - Lean 4
+  - mathlib
+  - formalized mathematics
+version: 0.0.0
+date-released: 2026-12-11
+doi: "10.5281/zenodo.25051467"
+license: Apache-2.0
+repository-code: "https://github.com/brackxm/clifford-division-by-x-lean"
+references:
+  - type: software
+    title: "Clifford Analysis in Lean"
+    notes: >-
+      Unmodified subset (163 modules) of release 0.5.0, vendored in
+      lean/vendor/clifford-analysis-lean.
+    version: "0.5.0"
+    commit: "7238bc30a193e5fd3f8b8a7b123d51e91bd880b5"
+    doi: "10.5281/zenodo.22814355"
+    repository-code: "https://github.com/brackxm/clifford-analysis-lean"
+    authors:
+      - family-names: "Brackx"
+        given-names: "Michael"
+  - type: software
+    title: "Lean 4"
+    version: "4.36.0"
+    notes: "Toolchain pinned by lean/lean-toolchain as leanprover/lean4:v4.36.0."
+    repository-code: "https://github.com/leanprover/lean4"
+    authors:
+      - name: "The Lean Focused Research Organization and contributors"
+  - type: software
+    title: "mathlib4"
+    notes: >-
+      Pinned by lean/lake-manifest.json at revision
+      fc4f59e577feb1a4956671bc04ac18aaaf8cd842 (the v4.36.0 tag).
+    repository-code: "https://github.com/leanprover-community/mathlib4"
+    authors:
+      - name: "The mathlib Community"

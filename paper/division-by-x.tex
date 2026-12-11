@@ -1,0 +1,1905 @@
+% Copyright (c) 2026 Michael Brackx.
+% SPDX-License-Identifier: Apache-2.0
+% This license applies to the manuscript, including its LaTeX sources and PDF.
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=28mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{fancyhdr}
+\definecolor{linkblue}{RGB}{25,61,104}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+\hypersetup{
+  pdftitle={Division by the vector variable in Clifford distribution theory},
+  pdfauthor={Michael Brackx},
+  pdfsubject={Clifford analysis; distributions; division problem}
+}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareUrlCommand\leanm{\def\UrlFont{\upshape\ttfamily}}
+\makeatletter\g@addto@macro\UrlBreaks{\do\_\do\.\do\-}\makeatother
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Cl}{\C_{m}}
+\newcommand{\D}{\mathcal D}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\cls}[1]{[\,#1\,]}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Division by the vector variable in Clifford distribution theory}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\emergencystretch}{1em}
+
+\title{\Large\bfseries Division by the vector variable\\ in Clifford distribution theory}
+\author{Michael Brackx}
+\date{11 December 2026}
+
+\begin{document}
+\lefthyphenmin=2\righthyphenmin=3
+\maketitle
+
+\begin{abstract}
+We study division by the vector variable $x=\sum_je_jx_j$ for distributions on $\R^m$ with
+values in the complexified Clifford algebra $\C\otimes\R_{0,m}$. The solutions of $xS=0$ are
+exactly the $P(\partial_1,\dots,\partial_m)\delta$ with $P$ a left monogenic polynomial, and
+those of $r^2S=0$, $r=|x|$, the $P(\partial_1,\dots,\partial_m)\delta$ with $P$ harmonic. A
+lemma used in several papers since 2018, that the solutions of $xS=0$ are the multiples
+$\delta c$, therefore holds only for $m=1$. We describe all solutions of $xS=T$, $r^2S=T$ and
+of their powers, tempered ones included. For $m\ge2$ a homogeneous solution is unique exactly
+off an infinite sequence of degrees, where the published conditions exclude one or two; at
+these degrees existence is decided by finitely many moments, and it fails for the Cauchy
+kernel. We correct the affected statements of the sources. All results are proved in the
+Lean~4 proof assistant with Mathlib.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Clifford analysis; distributions; division problem; monogenic
+polynomials; homogeneous distributions; formal verification; Lean.
+
+\noindent\textbf{MSC 2020:} Primary 30G35; Secondary 46F10, 46F12, 68V20.
+
+\section{Introduction}
+
+Dividing a distribution by a polynomial is a classical problem: that every distribution can be
+divided by a nonzero polynomial was proved by H\"ormander~\cite{Hor58} and, for real-analytic
+functions, by \L{}ojasiewicz~\cite{Loj59}. In a series of papers on Clifford distributions in
+spherical coordinates~\cite{Bra18,Bra24a,Bra24b,Bra24c,Bra25}, division by the vector variable
+$x=\sum_{j=1}^m e_jx_j$ is a basic operation; here $e_1,\dots,e_m$ are the generators of the
+Clifford algebra $\R_{0,m}$ (Section~\ref{sec:setting}). It is, in the words
+of~\cite[\S7]{Bra24c}, ``always defined, albeit, in general, not uniquely determined''. The
+result of dividing a distribution $T$ by $x$ is therefore a class
+\[
+  \cls{x^{-1}T}=\{S : xS=T\},
+\]
+and the papers parametrize it through a lemma (\cite[Lemma~2]{Bra18}, \cite[Lemma~1]{Bra24a},
+\cite[Lemma~1]{Bra24c}, \cite[Lemma~1]{Bra25}): for a scalar distribution $T$ (for any $T$
+in~\cite{Bra18}), if $xS=T$ then
+\begin{equation}\label{eq:printed-lemma}
+  x^{-1}T = S + \delta(x)\,c,
+\end{equation}
+$c$ an arbitrary constant. In other words, the \emph{null-solutions} of $x$, the
+solutions of $xS=0$, would be the multiples $\delta c$ of the delta distribution. One inclusion is right: $x\delta=0$, so
+every $S+\delta c$ solves $xS=T$. The other inclusion fails as soon as $m\ge2$. The
+distribution
+\begin{equation}\label{eq:witness}
+  N_0 = e_1\,\partial_2\delta + e_2\,\partial_1\delta,\qquad \partial_j=\partial/\partial x_j,
+\end{equation}
+is a counterexample. Since $x_j\partial_k\delta=-\delta_{jk}\,\delta$ (Kronecker
+$\delta_{jk}$), we get $xN_0=-e_2e_1\delta-e_1e_2\delta=0$, because $e_1e_2=-e_2e_1$; and
+$N_0$ is not of the form $\delta c$, since it has order one.
+
+The lemma is used in the uniqueness statements of~\cite[\S6]{Bra24a}, recalled
+from~\cite{Bra18}. Call $T$ \emph{homogeneous of degree $k$} if $ET=kT$ for the Euler
+operator $E=\sum_jx_j\partial_j$, and let $r=|x|$, so that $x^2=-r^2$; the class
+$\cls{r^{-2}T}=\{S:r^2S=T\}$ is defined like $\cls{x^{-1}T}$. The statements say: for $T$
+homogeneous of degree $k\neq -m+1$, $x^{-1}T$ is uniquely determined; and for
+$k\neq-m+1,-m+2$ the same holds for $r^{-2}T$. We read ``uniquely determined'' as unique among
+the homogeneous distributions of degree $k-1$ (of degree $k-2$ for $r^{-2}T$), as
+\cite[\S7]{Bra24c} does when it uses homogeneity to force the arbitrary constant to vanish. For
+$m\ge2$ both fail for $\delta$ itself. With the Dirac operator $\partial=\sum_je_j\partial_j$,
+\[
+  x\Bigl(\frac1m\partial\delta\Bigr)=x\Bigl(\frac1m\partial\delta+N_0\Bigr)=\delta,\qquad
+  r^2\Bigl(-\frac1{2m}\partial^2\delta\Bigr)
+  =r^2\Bigl(-\frac1{2m}\partial^2\delta+\partial_1\partial_2\delta\Bigr)=\delta;
+\]
+the two solutions on the left are homogeneous of degree $-m-1$, the two on the right of degree
+$-m-2$.
+
+Here we determine all solutions. For a polynomial $P(\xi)=\sum_\beta\xi^\beta c_\beta$ in
+$\xi\in\R^m$ with Clifford coefficients ($\beta$ runs over multi-indices,
+$\xi^\beta=\xi_1^{\beta_1}\cdots\xi_m^{\beta_m}$), write
+$P(\nabla)\delta=\sum_\beta\nabla^\beta\delta\,c_\beta$ with
+$\nabla=(\partial_1,\dots,\partial_m)$ and
+$\nabla^\beta=\partial_1^{\beta_1}\cdots\partial_m^{\beta_m}$; that is, substitute the partial
+derivatives for $\xi_1,\dots,\xi_m$. Call $P$ \emph{left monogenic} if
+$\sum_je_j\,\partial P/\partial\xi_j=0$ and \emph{harmonic} if
+$\sum_j\partial^2P/\partial\xi_j^2=0$. The solutions of $xS=0$ are exactly the
+$P(\nabla)\delta$ with $P$ left monogenic, and those of $r^2S=0$ the $P(\nabla)\delta$ with
+$P$ harmonic (Theorems~\ref{thm:kernel-x} and~\ref{thm:kernel-r2}). The reason is short: $xS=0$
+implies $r^2S=0$, so $S$ is supported at the origin and is a finite sum of derivatives of
+$\delta$, on which $x$ acts as $-\sum_je_j\partial/\partial\xi_j$ acts on polynomials. On the
+Fourier side the statement reads: a tempered $S$ solves $xS=0$ if and only if its Fourier
+transform is monogenic, and a tempered monogenic distribution is a monogenic polynomial, as a
+tempered harmonic distribution is a harmonic polynomial by Liouville's theorem. For $m\ge1$
+and every distribution $T$, the equation $xS=T$ has a solution, and the solutions are one of
+them plus the $P(\nabla)\delta$, $P$ left monogenic; for tempered $T$ there is a tempered
+solution, and then every solution is tempered (Theorem~\ref{thm:solutions}, Proposition~\ref{prop:tempered}). The
+same holds for $r^2$ and for the powers $x^n$ and $r^{2n}$ (Theorem~\ref{thm:powers}).
+
+For $m\ge2$, $x$ has nonzero null-solutions homogeneous of every degree $-m-j$, $j\in\N$
+(Example~\ref{ex:witness}), so uniqueness among homogeneous solutions fails in infinitely many
+degrees. Uniqueness of
+$x^{-1}T$ among the homogeneous distributions of degree $k-1$ holds exactly for
+$k\notin\{1-m,-m,-m-1,\dots\}$, and that of $r^{-2}T$ in degree $k-2$ exactly for
+$k\notin\{2-m,1-m,-m,\dots\}$ (Theorems~\ref{thm:unique-x} and~\ref{thm:unique-r2}); off these
+degrees a homogeneous solution exists (Proposition~\ref{prop:hom-exist}). At the exceptional
+degrees a homogeneous solution exists if and only if finitely many moments of $xT$ (of $T$, for
+$r^2$) against one fixed test function vanish (Proposition~\ref{prop:obstruction},
+Corollary~\ref{cor:flux}). This is the Clifford counterpart of H\"ormander's criterion for
+extending homogeneous distributions across the origin; existence fails for the Cauchy kernel,
+a multiple of $x/r^m$, and for $r^{2-m}$ (Example~\ref{ex:obstruction}). The homogeneous
+null-solutions of $x$ of degree $-m-j$ form a space of dimension $2^m\binom{m+j-2}{j}$
+(Theorem~\ref{thm:param}). Section~\ref{sec:powers} extends all of this to $x^n$ and $r^{2n}$,
+Theorem~\ref{thm:signum} to signumdistributions, and Appendix~\ref{sec:m1} shows that for $m=1$
+the printed lemma and the printed uniqueness conditions are right, those with a symmetry
+condition when it is read with the parity of~\cite[Definition~10]{Bra24a}
+(Propositions~\ref{prop:m1-def10} and~\ref{prop:m1-dj}).
+
+For $m\ge2$, most values computed in the sources survive. The distributions they divide are
+radial or signum-radial, and among the solutions with the matching symmetry at most one has a
+given degree, except where the papers themselves record non-uniqueness
+(Theorem~\ref{thm:survivors}, which also shows that the three uniqueness statements
+of~\cite[\S6]{Bra24a} with a symmetry condition hold once the symmetry is imposed on the
+solution). So, apart from the general formula of~\cite[Proposition~3]{Bra24b}, the values of
+$x^{-1}$, $r^{-2}$, $\partial_r$, $\partial_r^2$, $r^{-1}\partial_r$ and $r^{-2}\Delta^*$ computed
+there remain correct, wherever the distribution acted on is homogeneous, when ``the'' is read
+as ``the unique solution of the stated degree with the matching symmetry''. What fails are the
+uniqueness statements made for every homogeneous $T$, the descriptions of whole classes by the
+printed cosets, that general formula, several uniqueness claims at the poles of the families
+$T_\lambda$ and $U_\lambda$, where these are not homogeneous, and the uniqueness claimed for the
+signum partners $d_j$ of the Cartesian derivatives (Section~\ref{sec:sources}, Table~\ref{tab:sources},
+and Propositions~\ref{prop:dj} and~\ref{prop:dj2}).
+
+The description of the null-solutions rests on Schwartz's structure theorem for distributions
+supported at a point~\cite{Sch66} and on the Fischer duality of~\cite{BCRS89}, which goes back
+to~\cite{Fis18} (see also~\cite{Sha89}) and in which multiplication by $x$ is adjoint to
+$-\partial_\xi$; the families $T_\lambda$, $U_\lambda$ that the sources divide, and their
+calculus, are those of~\cite{BDS04,BDKS05}. The closest earlier statement we know is Sommen's
+dual Fischer decomposition of analytic functionals~\cite{Som08}: every analytic functional is a
+series $\sum_k\partial^k M_k$ of Dirac derivatives of functionals $M_k$ that vanish on the right
+multiples of the variable. A distribution supported at the origin is such a functional, and the
+condition $xS=0$ is of the same kind; but the explicit description $S=P(\nabla)\delta$ with $P$
+monogenic, the resulting description of all solutions of $xS=T$ and of its powers, and the
+analysis at the exceptional degrees we have not found stated before. Every result of this note,
+every argument in its proofs, and every claim that a printed statement fails, is proved in the
+Lean~4 proof assistant~\cite{Lean4} with Mathlib~\cite{Mathlib}; Section~\ref{sec:lean} lists,
+for each result, the Lean statement that proves it. Section~\ref{sec:setting} fixes notation,
+Sections~\ref{sec:kernel}--\ref{sec:powers} treat the null-solutions, the division problem, the
+homogeneous solutions and the powers, Section~\ref{sec:sources} the sources and
+Section~\ref{sec:signum} signumdistributions.
+
+\section{Setting}\label{sec:setting}
+
+\paragraph{Clifford algebra.}
+Let $\R_{0,m}$ be the real Clifford algebra generated by $e_1,\dots,e_m$ with
+$e_je_k+e_ke_j=-2\delta_{jk}$, and let $\Cl=\C\otimes\R_{0,m}$. The vector variable is
+$x=\sum_j e_jx_j$, so that $x^2=-r^2$ with $r^2=\sum_jx_j^2$. We write
+$\partial_j=\partial/\partial x_j$. The Dirac operator is $\partial=\sum_je_j\partial_j$
+and the Euler operator is $E=\sum_jx_j\partial_j$; the Laplace operator is
+$\Delta=\sum_j\partial_j^2=-\partial^2$. For $q\in\N$, $\partial^q$ is the $q$-th power
+of the Dirac operator. Multi-indices $\beta\in\N^m$ have
+$|\beta|=\sum_j\beta_j$ and $\beta!=\prod_j\beta_j!$; we write $\varepsilon_j$ for the
+$j$-th unit multi-index, to keep it apart from the generator $e_j$. We write
+$\nabla=(\partial_1,\dots,\partial_m)$, and for a multi-index $\beta$,
+$\nabla^\beta=\partial_1^{\beta_1}\cdots\partial_m^{\beta_m}$.
+
+\paragraph{Distributions.}
+Let $\D(\R^m)$ be the space of real-valued smooth functions with compact support, and
+$\D_K\subset\D(\R^m)$ the subspace of those supported in a compact set $K$. A distribution
+is a continuous real-linear map $T:\D(\R^m)\to\Cl$, written $\varphi\mapsto\ip{T}{\varphi}$.
+Continuity is with respect to the usual inductive-limit topology of $\D(\R^m)$: the map
+$\varphi\mapsto\ell\ip T\varphi$ is continuous for every complex-linear functional $\ell$ on
+$\Cl$. A real-linear map $\D(\R^m)\to\Cl$ that need not be continuous we call a \emph{linear
+functional}, and we say that $T$ is \emph{linear} when only this is assumed; the operations below
+are defined for linear functionals by the same formulas, and Remark~\ref{rem:algebraic} shows
+why the difference matters. Multiplication by $x$ acts from the left:
+\[
+\ip{xS}{\varphi}=\sum_je_j\ip S{x_j\varphi}.
+\]
+Derivatives are $\ip{\nabla^\beta T}{\varphi}=(-1)^{|\beta|}\ip T{\nabla^\beta\varphi}$
+for $\beta\in\N^m$.
+Constants act from the right, $\ip{Tc}{\varphi}=\ip T\varphi c$, or from the left,
+$\ip{cT}{\varphi}=c\ip T\varphi$; for scalar-valued $T$, such as $\nabla^\beta\delta$,
+the two agree.
+
+\paragraph{Classes.}
+For a linear functional $T$ we write
+\[
+\cls{x^{-1}T}=\{S:xS=T\},\qquad \cls{r^{-2}T}=\{S:r^2S=T\},
+\]
+where $S$ runs over all linear functionals. These are the classes of~\cite[\S3]{Bra24a}, read
+as the sets of \emph{all} solutions; we call them the \emph{full classes}. A \emph{solution} of
+$xS=T$ is a distribution $S$ with $xS=T$, that is, a continuous member of $\cls{x^{-1}T}$, and
+the solutions of $xS=0$ (of $r^2S=0$) are the \emph{null-solutions} of $x$ (of $r^2$). The
+sources parametrize the classes as cosets, $x^{-1}T=S+\delta c$ and
+$r^{-2}T=S+\delta c+\sum_j\partial_j\delta\,c_j$ for one solution $S$. Read as a definition,
+such a coset would depend on the choice of $S$: for $m\ge2$, $S$ and $S+N_0$ both lie in
+$\cls{x^{-1}T}$, but the cosets $S+\delta c$ and $S+N_0+\delta c$ are disjoint, since $N_0$ is
+not of the form $\delta c$. The coset description is therefore a claim about the full classes,
+discussed in Section~\ref{sec:sources}.
+
+\paragraph{Homogeneity.}
+$T$ is homogeneous of degree $\mu\in\C$ if $ET=\mu T$ \cite[\S6]{Bra24a}. Since $x_j\partial_j\nabla^\beta\delta=-(\beta_j+1)\nabla^\beta\delta$,
+the distribution $\nabla^\beta\delta$ is homogeneous of degree $-m-|\beta|$; in
+particular $\delta$ has degree $-m$.
+
+\paragraph{Polynomials and point distributions.}
+For a polynomial $P(\xi)=\sum_\beta\xi^\beta c_\beta$ in $\xi\in\R^m$, with
+$\xi^\beta=\xi_1^{\beta_1}\cdots\xi_m^{\beta_m}$ and coefficients $c_\beta\in\Cl$, set
+\[
+  P(\nabla)\delta=\sum_\beta\nabla^\beta\delta\;c_\beta,
+\]
+that is, substitute $\nabla$ for $\xi$. Let $\partial_\xi$, $\Delta_\xi$
+and $E_\xi$ be the Dirac, Laplace and Euler operators in the variable $\xi$. We call $P$
+\emph{left monogenic} if $\partial_\xi P=\sum_je_j\partial_{\xi_j}P=0$, and \emph{harmonic}
+if $\Delta_\xi P=0$. In terms of the coefficients, $P$ is left monogenic if and only if the
+first of the identities
+\begin{equation}\label{eq:coeff}
+  \sum_j(\gamma_j+1)\,e_j\,c_{\gamma+\varepsilon_j}=0,
+  \qquad
+  \sum_j(\gamma_j+1)(\gamma_j+2)\,c_{\gamma+2\varepsilon_j}=0
+\end{equation}
+holds for every $\gamma\in\N^m$, and harmonic if and only if the second does.
+
+\paragraph{Spherical notation.}
+Sections~\ref{sec:homogeneous}--\ref{sec:signum} and Appendix~\ref{sec:m1} also use the
+notation of~\cite{Bra24a}. Write $\omega=x/r$ and $\omega_j=x_j/r$, and let $a_m$ be the area of the
+unit sphere $S^{m-1}$. For $\lambda\in\C$, $T_\lambda$ is the finite-part distribution
+$\mathrm{Fp}\,r^\lambda$ and $U_\lambda$ the finite-part distribution
+$\mathrm{Fp}\,\omega r^\lambda$ \cite[Definition~1]{Bra24a}; their calculus goes back
+to~\cite{BDS04,BDKS05}, where multiplication by $x$ and the Dirac operator map each family into
+the other; for all $\lambda$, $xT_\lambda=U_{\lambda+1}$, $xU_\lambda=-T_{\lambda+1}$,
+$r^2T_\lambda=T_{\lambda+2}$ and $r^2U_\lambda=U_{\lambda+2}$~\cite[\S8.1, (6), p.~25]{Bra24a}. The spherical Dirac operator is
+$\Gamma=-\sum_{j<k}e_je_k(x_j\partial_k-x_k\partial_j)$, and the Laplace--Beltrami
+operator $\Delta^*$ is the angular part of the Laplacian,
+$\Delta=\partial_r^2+\frac{m-1}r\partial_r+\frac1{r^2}\Delta^*$, with $\partial_r$ the
+radial derivative. On distributions, operators such as $\partial_r$, $\partial_r^2$,
+$r^{-1}\partial_r$ and $r^{-2}\Delta^*$ involve division by $x$ or $r^2$. A
+\emph{signumdistribution} is a continuous functional on the test functions of the form
+$\omega\varphi$; we write $T^\vee=\omega T$ for the
+signumdistribution associated with a distribution $T$, defined by
+$\ip{T^\vee}{\omega\varphi}=-\ip T\varphi$~\cite[\S2]{Bra24a}; signumdistributions were
+introduced in~\cite{BSV17}.
+The values of the operators above are classes, of distributions or of
+signumdistributions~\cite[\S5]{Bra24a}.
+
+\section{The null-solutions of \texorpdfstring{$x$}{x} and of \texorpdfstring{$r^2$}{r²}}\label{sec:kernel}
+
+\begin{lemma}\label{lem:shift}
+For every polynomial $P$ with coefficients in $\Cl$,
+\[
+  x\,P(\nabla)\delta=-(\partial_\xi P)(\nabla)\delta,\qquad
+  r^2\,P(\nabla)\delta=(\Delta_\xi P)(\nabla)\delta,\qquad
+  E\,P(\nabla)\delta=-\bigl((m+E_\xi)P\bigr)(\nabla)\delta .
+\]
+\end{lemma}
+
+\begin{proof}
+From $\ip{\nabla^\beta\delta}{x_j\varphi}=(-1)^{|\beta|}\nabla^\beta(x_j\varphi)(0)$
+and Leibniz's rule we get $x_j\nabla^\beta\delta=-\beta_j\nabla^{\beta-\varepsilon_j}\delta$.
+Summing $e_jx_j$ over $j$ and over the terms of $P$ gives the first identity. Applying
+the rule twice gives $x_j^2\nabla^\beta\delta=\beta_j(\beta_j-1)\nabla^{\beta-2\varepsilon_j}\delta$,
+hence the second identity. The third is the homogeneity of $\nabla^\beta\delta$.
+\end{proof}
+
+The coefficients of $P(\nabla)\delta$ can be read off from its \emph{moments}. Fix
+$\chi\in\D(\R^m)$ with $\chi=1$ on the cube $\{|x|_\infty\le1\}$ and support in
+$\{|x|_\infty\le2\}$, where $|x|_\infty=\max_j|x_j|$, and set
+$\mathrm{mom}_\gamma(S)=\ip{x^\gamma S}{\chi}$, where $x^\gamma=x_1^{\gamma_1}\cdots
+x_m^{\gamma_m}$; for a multi-index $\gamma$, $x^\gamma$ is this scalar monomial, while $x^n$,
+$n\in\N$, is a power of the vector variable. Then
+\begin{equation}\label{eq:moments}
+  \mathrm{mom}_\gamma\bigl(\nabla^\beta\delta\,c\bigr)
+  = [\beta=\gamma]\,(-1)^{|\gamma|}\gamma!\,c ,
+\end{equation}
+where $[\beta=\gamma]$ is $1$ if $\beta=\gamma$ and $0$ otherwise; so $P(\nabla)\delta=0$
+only if $P=0$.
+
+\begin{theorem}\label{thm:kernel-x}
+A distribution $S$ satisfies $xS=0$ if and only if $S=P(\nabla)\delta$ for
+a left monogenic polynomial $P$ with coefficients in $\Cl$.
+\end{theorem}
+
+\begin{proof}
+Suppose $xS=0$. Then $r^2S=-x^2S=0$, and therefore $S$ vanishes on every test function
+supported away from the origin, since such a $\varphi$ equals $r^2(\varphi/r^2)$. By the
+structure theorem for distributions supported at a point~\cite[Ch.~III, \S10,
+Th\'eor\`eme~XXXV]{Sch66}, applied to the scalar distributions $\ell\circ S$, we get
+$S=P(\nabla)\delta$ for some polynomial $P$. By Lemma~\ref{lem:shift},
+$0=xS=-(\partial_\xi P)(\nabla)\delta$, and by~\eqref{eq:moments} this forces
+$\partial_\xi P=0$. Conversely, if $\partial_\xi P=0$ then $xP(\nabla)\delta=0$ by
+Lemma~\ref{lem:shift}.
+\end{proof}
+
+\begin{theorem}\label{thm:kernel-r2}
+A distribution $S$ satisfies $r^2S=0$ if and only if $S=P(\nabla)\delta$ for
+a harmonic polynomial $P$ with coefficients in $\Cl$.
+\end{theorem}
+
+\begin{proof}
+The proof of Theorem~\ref{thm:kernel-x} applies, with the second identity of
+Lemma~\ref{lem:shift}.
+\end{proof}
+
+Theorems~\ref{thm:kernel-x} and~\ref{thm:kernel-r2} are short consequences of the
+classical structure of distributions supported at a point~\cite[Ch.~III,
+\S10]{Sch66}, \cite[Theorem~2.3.4]{Hor83}, and of the Fischer duality behind
+Lemma~\ref{lem:shift}, in which multiplication by $x$ is adjoint to $-\partial_\xi$ and which
+gives the decomposition of homogeneous polynomials into monogenic ones and $x$ times
+polynomials~\cite[\S2]{BCRS89}. For tempered distributions they have a Fourier
+reading. Let $F$ be the Fourier transform, with variable $y$, normalized as
+$F[\varphi](y)=\int e^{-2\pi i\ip xy}\varphi(x)\,dx$ and extended to tempered distributions. Since
+$F[x_jS]=-\frac1{2\pi i}\,\partial_{y_j}F[S]$, a tempered $S$ solves $xS=0$ if and only if
+$F[S]$ is monogenic, and $r^2S=0$ if and only if $F[S]$ is harmonic. As
+$F[\nabla^\beta\delta]=(2\pi i)^{|\beta|}y^\beta$, the two theorems then say that a
+monogenic (harmonic) tempered distribution is a monogenic (harmonic) polynomial; for $r^2$ this
+is the classical Liouville theorem for tempered harmonic distributions.
+
+\begin{example}\label{ex:witness}
+Let $m\ge2$. The polynomial $P(\xi)=\xi_2e_1+\xi_1e_2$ is left monogenic:
+$\partial_\xi P=e_1e_2+e_2e_1=0$. It gives the null-solution~\eqref{eq:witness}. More generally, let $W$ be the operator
+$WT=\partial_1T+(\partial_2T)\,e_2e_1$, modeled on the left monogenic
+polynomial $z=\xi_1+\xi_2e_2e_1$ (a Fueter-type variable). Then $W^j\delta$ is a null-solution of $x$
+that is homogeneous of degree $-m-j$ and nonzero for every $j\in\N$. Indeed
+$W(Q(\nabla)\delta)=(Qz)(\nabla)\delta$, so $W^j\delta=(z^j)(\nabla)\delta$. Writing
+$\bar a=a_0-a_1e_2e_1$ for $a=a_0+a_1e_2e_1$, one has $e_ka=\bar a\,e_k$ for $k=1,2$, hence
+$\partial_\xi z^j=j(e_1z^{j-1}+e_2z^{j-1}e_2e_1)=j\,\overline{z^{j-1}}(e_1+e_2e_2e_1)=0$; the
+coefficient of $\xi_1^j$ in $z^j$ is $1$, so $W^j\delta\neq0$ by~\eqref{eq:moments}, and
+Lemma~\ref{lem:shift} gives $xW^j\delta=0$ and the degree. For $r^2$ the simplest example beyond the
+constants and the first derivatives is $\partial_1\partial_2\delta$, since $\xi_1\xi_2$ is
+harmonic.
+\end{example}
+
+\begin{remark}\label{rem:algebraic}
+Continuity enters the proof of Theorem~\ref{thm:kernel-x} through the structure theorem;
+without it, division is purely algebraic. Multiplication by $r^2$ is injective on $\D(\R^m)$
+for $m\ge1$, so composing $T$ with a left inverse of it gives, for \emph{every} linear $T$, a
+linear $U$ with $r^2U=T$, and then $x(-xU)=T$. For $m=1$ continuity can be dropped from
+Theorem~\ref{thm:kernel-x}: $x=e_1x_1$ with $e_1$ invertible, and a test function vanishing at
+$0$ is $x_1\psi$, so every linear $S$ with $xS=0$ is some $\delta c$. For $m\ge2$ it cannot.
+With $W$ as in Example~\ref{ex:witness}, $x_1^jW^{k+j}\delta$ is a nonzero multiple of
+$W^k\delta$, and $x_1^NW^k\delta=0$ for $k<N$. Fix a test function $\varphi_0$ with
+$\varphi_0(0)\neq0$ and a real-linear $f$ on $\Cl$ with $f(1)\neq0$. The real sequences
+$v_N=\bigl(f\ip{W^k\delta}{x_1^N\varphi_0}\bigr)_{k\in\N}$ vanish for $k<N$ and not at $k=N$,
+so they are linearly independent, and some linear functional $\ell$ on real sequences has
+$\ell(v_N)=1$ for every $N$. Applied coordinatewise to $\Cl$-valued sequences, $\ell$ gives the
+linear functional $S\colon\varphi\mapsto\ell\bigl((\ip{W^k\delta}\varphi)_k\bigr)$, with $xS=0$
+since $xW^k\delta=0$, and $f\ip{x_1^NS}{\varphi_0}=\ell(v_N)=1$ for every $N$. A null-solution
+$P(\nabla)\delta$ is annihilated by $x_1^N$ for $N>\deg P$, as
+$x_1\nabla^\beta\delta=-\beta_1\nabla^{\beta-\varepsilon_1}\delta$; so $S$ is not continuous.
+\end{remark}
+
+\section{The division problem \texorpdfstring{$xS=T$}{xS=T}}\label{sec:division}
+
+\begin{theorem}\label{thm:solutions}
+Let $m\ge1$ and let $T$ be a distribution. Then $xS=T$ has a solution $S_1$, and the
+solutions are exactly the distributions
+\[
+  S_1+P(\nabla)\delta,\qquad P\ \text{left monogenic}.
+\]
+\end{theorem}
+
+\begin{proof}
+Since $x^2=-r^2$, it suffices to divide by $r^2$, that is, to extend the functional
+$r^2\varphi\mapsto\ip T\varphi$ continuously; away from the origin $1/r^2$ is smooth, so the
+heart of the matter is an estimate of $\ip T{\chi\varphi}$ by derivatives of $r^2\varphi$ near
+the origin. The scalar version of the existence statement is a case of the division theorem of
+H\"ormander~\cite{Hor58} and \L{}ojasiewicz~\cite{Loj59}; we take an elementary route. With
+$\chi$ as in
+Section~\ref{sec:kernel}, write $\varphi=\chi\varphi+\frac{1-\chi}{r^2}(r^2\varphi)$. The jet of $\varphi$ at the origin is
+a linear function of the jet of $r^2\varphi$. Subtracting from $\varphi$ a fixed polynomial
+combination with that jet, cut off by $\chi$, leaves a remainder $g$ that is flat at the
+origin. For $g$, a division estimate holds at every $x\neq0$: if the derivatives of $r^2g$ of
+order at most $M-2$ are bounded by $B|x|_\infty^{M-\mathrm{order}}$ at $x$, those of $g$ are bounded by
+$cB|x|_\infty^{M-2-\mathrm{order}}$, by induction through $r^2\partial_kg=\partial_k(r^2g)-2x_kg$; and
+Taylor's formula gives the hypothesis for the flat $r^2g$, with $B$ a bound for the
+derivatives of $r^2g$ of order $M$. Hence, for a real distribution $T$, $|\ip T{\chi\varphi}|$ is bounded by finitely many derivatives of $r^2\varphi$ on the
+cube $\{|x|_\infty\le2\}$. So the functional
+$r^2\varphi\mapsto\ip T\varphi$ is dominated by a seminorm that is continuous on every
+$\D_K$. The Hahn--Banach theorem extends it to a continuous $U$ with $r^2U=T$. Applying this to the
+real and imaginary parts of the coordinates of a $\Cl$-valued $T$ gives a distribution $U$
+with $r^2U=T$. Then $S_1=-xU$ is a distribution, and $xS_1=-x^2U=r^2U=T$. Two solutions differ
+by a null-solution of $x$, so Theorem~\ref{thm:kernel-x} finishes the proof.
+\end{proof}
+
+Theorem~\ref{thm:solutions} also holds in the tempered setting, which~\cite{Bra24b} needs,
+since it applies the Fourier transform to solutions of $xS=ET$. The proof above does not give
+this, because its Hahn--Banach extension has no control at infinity. A tempered solution needs
+an extension that is continuous for the Schwartz seminorms, and hence a multiplier
+$(1-\chi)/r^2$ of temperate growth. That every solution is then tempered is a
+consequence of Proposition~\ref{prop:tempered}, not an input to it.
+
+\begin{proposition}\label{prop:tempered}
+Let $m\ge1$ and let $T$ be tempered. Then $xS=T$ has a tempered solution $S_1$, and the
+tempered solutions are exactly the $S_1+P(\nabla)\delta$ with $P$ left monogenic; likewise
+$r^2U=T$ has a tempered solution $U_1$, and the tempered solutions are the
+$U_1+P(\nabla)\delta$ with $P$ harmonic. In particular every solution of $xS=T$, or of
+$r^2U=T$, is tempered.
+\end{proposition}
+
+\begin{proof}
+It suffices to divide a scalar tempered distribution $A$ by $r^2$, coordinatewise along a
+basis of the dual of $\Cl$; with $r^2B=A$ as below, $S=-xB$. As in Theorem~\ref{thm:solutions}, write $\psi=\chi\psi+\frac{1-\chi}{r^2}(r^2\psi)$
+for Schwartz $\psi$. Tempered distributions are continuous on test functions, so the estimate for $\ip A{\chi\psi}$ used in
+Theorem~\ref{thm:solutions}, applied to the real and imaginary parts of $A$ and of $\psi$,
+bounds $|\ip A{\chi\psi}|$ by finitely many Schwartz seminorms of $r^2\psi$. The multiplier $\frac{1-\chi}{r^2}$ has temperate
+growth: it equals $(1-\chi)(r^2+\chi')^{-1}$ for a second bump $0\le\chi'\le1$, equal to $1$ on
+$\{|x|_\infty\le\frac34\}$ and supported in $\{|x|_\infty\le1\}$, where $\chi=1$; where
+$\chi'\neq1$ we have $r^2\ge|x|_\infty^2>\frac9{16}$, so $r^2+\chi'>\frac12$. So
+$r^2\psi\mapsto\ip A\psi$ is dominated by a continuous seminorm on Schwartz space, and the
+Hahn--Banach theorem extends it to a tempered $B$ with $\ip B{r^2\psi}=\ip A\psi$. Two tempered solutions differ by a
+tempered, hence continuous, null-solution, to which Theorem~\ref{thm:kernel-x}
+(Theorem~\ref{thm:kernel-r2}) applies; conversely every $P(\nabla)\delta$ is tempered.
+\end{proof}
+
+\section{Homogeneous solutions}\label{sec:homogeneous}
+
+\subsection{Homogeneous null-solutions}
+
+The uniqueness statements of~\cite[\S6]{Bra24a} single out, within the class, the
+solutions with a prescribed homogeneity. The null-solutions of $x$ with a given
+homogeneity are the following.
+
+\begin{proposition}\label{prop:hom-kernel}
+A distribution $S$ satisfies $xS=0$ and $ES=\mu S$ if and only if
+$S=P(\nabla)\delta$ for a left monogenic polynomial $P=\sum_\beta\xi^\beta c_\beta$ with
+$|\beta|=-m-\mu$ whenever $c_\beta\neq0$, that is, $P$ homogeneous of degree $-m-\mu$.
+Likewise, $r^2S=0$ and $ES=\mu S$ if and only if $S=P(\nabla)\delta$ with $P$ harmonic
+and homogeneous of degree $-m-\mu$.
+\end{proposition}
+
+\begin{proof}
+By Theorem~\ref{thm:kernel-x}, $S=P(\nabla)\delta$ with $P$ left monogenic. By
+Lemma~\ref{lem:shift}, $ES-\mu S=-\sum_\beta\nabla^\beta\delta\,(m+|\beta|+\mu)c_\beta$,
+and by~\eqref{eq:moments} this vanishes exactly when $(m+|\beta|+\mu)c_\beta=0$ for
+every $\beta$.
+\end{proof}
+
+For $m\ge2$ there are nonzero ones exactly when $\mu\in\{-m,-m-1,\dots\}$: the witnesses
+$W^j\delta$ of Example~\ref{ex:witness} give one for each $\mu=-m-j$.
+
+\begin{corollary}\label{cor:all-hom}
+Let $S_1$ be a solution of $xS=T$ that is homogeneous of degree $\mu$. The solutions of
+$xS=T$ that are homogeneous of degree $\mu$ are exactly the
+$S_1+P(\nabla)\delta$ with $P$ left monogenic and homogeneous of degree $-m-\mu$. The same holds for $r^2S=T$, with $P$ harmonic.
+\end{corollary}
+
+\begin{proof}
+The difference of two such solutions is a null-solution homogeneous of degree $\mu$; apply Proposition~\ref{prop:hom-kernel}.
+\end{proof}
+
+For example, the null-solutions of $x$ that are homogeneous of degree $-m-1$ are
+the $\sum_k\partial_k\delta\,c_k$ with $\sum_ke_kc_k=0$: here $P(\xi)=\sum_k\xi_kc_k$ and
+$\partial_\xi P=\sum_ke_kc_k$. The condition fixes $c_1=e_1\sum_{k\ge2}e_kc_k$ and leaves
+$c_2,\dots,c_m$ free, a space of complex dimension $(m-1)2^m$ (Theorem~\ref{thm:param} with
+$j=1$); the witness $N_0$ is the case
+$c_1=e_2$, $c_2=e_1$. Accordingly, the solutions of $xS=\delta$ homogeneous of
+degree $-m-1$ are the $\tfrac1m\partial\delta+\sum_k\partial_k\delta\,c_k$ with
+$\sum_ke_kc_k=0$; for $m\ge2$ there is more than one.
+
+\subsection{Uniqueness}
+
+\begin{theorem}\label{thm:unique-x}
+Let $m\ge2$ and $k\in\C$. The following are equivalent.
+\begin{enumerate}
+  \item For every linear $T$ homogeneous of degree $k$, $xS=T$ has at most one solution
+    homogeneous of degree $k-1$.
+  \item $k\notin\{1-m-j: j\in\N\}=\{1-m,-m,-m-1,\dots\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Two such solutions differ by a null-solution $D$ of $x$, hence of $r^2$, with $ED=(k-1)D$.
+By Theorem~\ref{thm:kernel-x}, $D=P(\nabla)\delta$, and by Lemma~\ref{lem:shift}
+and~\eqref{eq:moments}, $ED=(k-1)D$ forces $(m+|\beta|+k-1)c_\beta=0$ for every $\beta$; so
+$D=0$ unless $k-1\in\{-m-j\}$. This
+proves (2)$\Rightarrow$(1). Conversely, if $k=1-m-j$, take $T=0$, which is homogeneous of
+every degree. Then $0$ and $W^j\delta$ of Example~\ref{ex:witness} are two distinct
+solutions of $xS=0$, both homogeneous of degree $-m-j=k-1$.
+\end{proof}
+
+\begin{theorem}\label{thm:unique-r2}
+Let $m\ge2$ and $k\in\C$. The following are equivalent.
+\begin{enumerate}
+  \item For every linear $T$ homogeneous of degree $k$, $r^2S=T$ has at most one solution
+    homogeneous of degree $k-2$.
+  \item $k\notin\{2-m-j: j\in\N\}=\{2-m,1-m,-m,\dots\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The argument is that of Theorem~\ref{thm:unique-x}. Two solutions differ by a
+null-solution of $r^2$ that is homogeneous of degree $k-2$. For $k=2-m-j$ the witness is
+again $W^j\delta$: it is a null-solution of $x$, hence of $r^2=-x^2$, and it is
+homogeneous of degree $-m-j=k-2$.
+\end{proof}
+
+The printed condition $k\neq-m+1$ for $x^{-1}$ excludes exactly the $k$ for which the
+null-solutions $\delta c$ kept by the sources' coset (Section~\ref{sec:setting}) have degree
+$k-1$; likewise the printed condition $k\neq-m+1,-m+2$ for $r^{-2}$, with the null-solutions
+$\delta c$ and $\sum_j\partial_j\delta\,c_j$ and degree $k-2$.
+
+\subsection{Existence, and the obstruction at the exceptional degrees}
+
+\begin{proposition}\label{prop:hom-exist}
+Let $m\ge1$ and let $T$ be a distribution homogeneous of degree $k$. If
+$k\notin\{1-m,-m,\dots\}$, then $xS=T$ has exactly one solution homogeneous of degree $k-1$.
+If $k\notin\{2-m,1-m,\dots\}$, then $r^2S=T$ has exactly one solution homogeneous of degree
+$k-2$.
+\end{proposition}
+
+\begin{proof}
+Uniqueness is the implication (2)$\Rightarrow$(1) in the proofs of
+Theorems~\ref{thm:unique-x} and~\ref{thm:unique-r2}, which does not use $m\ge2$. For existence take a
+solution $S_0$ of $xS=T$ (Theorem~\ref{thm:solutions}) and put
+$R=(E-(k-1))S_0$. Since $x(ES)=E(xS)-xS$, we get $xR=ET-T-(k-1)T=0$, so
+$R=P(\nabla)\delta$ with $P=\sum_\beta\xi^\beta c_\beta$ left monogenic. The numbers
+$\kappa_\beta=-m-|\beta|-(k-1)$ are nonzero, and since $\kappa_\beta$ depends on $|\beta|$ only,
+$P'=\sum_\beta\xi^\beta \kappa_\beta^{-1}c_\beta$ is again left monogenic. By
+Lemma~\ref{lem:shift}, $N=P'(\nabla)\delta$ is a null-solution of $x$ with
+$(E-(k-1))N=R$, so $S=S_0-N$ solves $xS=T$ and is homogeneous of degree $k-1$. For $r^2$
+the same argument works with $r^2(ES)=E(r^2S)-2r^2S$ and harmonic $P$.
+\end{proof}
+
+At the exceptional degrees the proof shows exactly when a homogeneous solution exists.
+
+\begin{proposition}\label{prop:obstruction}
+Let $m\ge1$, let $T$ be homogeneous of degree $k$ and let $S_0$ be a solution of $xS=T$.
+Then $xS=T$ has a solution homogeneous of degree $k-1$ if and only if the moments
+$\mathrm{mom}_\beta\bigl((E-(k-1))S_0\bigr)$ vanish for every $\beta$ with
+$-m-|\beta|=k-1$. The same holds for
+$r^2S=T$ with $k-2$ in place of $k-1$.
+\end{proposition}
+
+\begin{proof}
+In the proof of Proposition~\ref{prop:hom-exist}, the coefficients $c_\beta$ of $R$ with
+$\kappa_\beta=0$ are the only ones that cannot be divided away. If they vanish, the same
+construction applies with $\kappa_\beta^{-1}$ replaced by $0$ where $\kappa_\beta=0$. Conversely, if $S$
+is a homogeneous solution, then $R=(E-(k-1))(S_0-S)$, and Lemma~\ref{lem:shift} shows that
+this has no coefficients with $\kappa_\beta=0$.
+\end{proof}
+
+At $k=1-m-j_0$ the condition concerns the coefficients of degree $j_0$ only, and it can be
+read off $T$ itself. Let $\chi$ be the bump of Section~\ref{sec:kernel}; then $E\chi$ vanishes
+near the origin, so $\psi=E\chi/r^2$ is a test function, and
+$\ip{(E+m)S_0}\chi=-\ip{S_0}{E\chi}=-\ip{r^2S_0}\psi=\ip{xT}\psi$. For $|\beta|=j_0$ the
+same computation applies to $x^\beta S_0$, because $Ex^\beta=x^\beta E+|\beta|x^\beta$ gives
+$x^\beta(E-(k-1))S_0=(E+m)(x^\beta S_0)$. This proves:
+
+\begin{corollary}\label{cor:flux}
+Let $m\ge1$ and let $T$ be a distribution homogeneous of degree $1-m$. Then $xS=T$ has a
+solution homogeneous of degree $-m$ if and only if $\ip{xT}{E\chi/r^2}=0$. More generally, if
+$T$ is homogeneous of degree $k=1-m-j_0$, then $xS=T$ has a solution homogeneous of degree
+$k-1$ if and only if $\ip{x^\beta xT}{E\chi/r^2}=0$ for every $|\beta|=j_0$. For $r^2$, with $T$
+homogeneous of degree $k=2-m-j_0$, the condition is $\ip{x^\beta T}{E\chi/r^2}=0$ for every
+$|\beta|=j_0$, since
+there $r^2S_0=T$.
+\end{corollary}
+
+Since $E\chi=r\,\partial_r\chi$, for $j_0=0$ the condition reads
+$\sum_je_j\ip T{\omega_j\,\partial_r\chi}=0$:
+a flux of $T$ through the region where $\chi$ drops from $1$ to $0$. The criterion does not
+depend on the choice of $\chi$. Let $\chi'\in\D(\R^m)$ be $1$ near the origin and
+$E\chi'=r^2\psi'$. Then $\chi-\chi'=r^2\varphi$ with $\varphi\in\D(\R^m)$; the distribution
+$u=x^\beta xT$, or $x^\beta T$ for $r^2$, is homogeneous of degree $2-m$, and with $S$ a
+linear functional such that $r^2S=u$ (one exists by Remark~\ref{rem:algebraic}), since
+$r^2E=(E-2)r^2$,
+\[
+  \ip u{E\chi/r^2-\psi'}=\ip S{E(\chi-\chi')}=-\ip{r^2(E+m)S}\varphi=-\ip{(E+m-2)u}\varphi=0 .
+\]
+The criterion is the Clifford counterpart of the classical criterion for extending homogeneous
+distributions across the origin~\cite[\S3.2, (3.2.22) and (3.2.25), after
+Theorem~3.2.3]{Hor83}: a distribution $u$ on
+$\R^m\setminus\{0\}$, homogeneous of degree $-m-p$ with $p\in\N$, has a homogeneous extension to
+$\R^m$ if and only if $\ip u{x^\alpha\psi}=0$ for $|\alpha|=p$, for any test function $\psi$ on
+$\R^m\setminus\{0\}$ with $\int_0^\infty\psi(tx)\,dt/t=1$; and $-E\chi$ is such a $\psi$.
+H\"ormander shows in the same way that his criterion does not depend on the test
+function~\cite[p.~77]{Hor83}.
+
+\begin{example}\label{ex:obstruction}
+Let $m\ge1$. The distribution $U_{1-m}=xT_{-m}=\omega r^{1-m}$, a multiple of the Cauchy
+kernel, is continuous (as are all $T_\lambda$ and $U_\lambda$) and homogeneous of degree
+$1-m$, the first exceptional degree. With
+$S_0=T_{-m}$, the finite part of $r^{-m}$, one has $(E+m)T_{-m}=a_m\delta$~\cite[\S8.3, (32), p.~31]{Bra24a}, whose moment of
+order $0$ is $a_m\neq0$. So $xS=U_{1-m}$ has no solution homogeneous of degree $-m$: the division of the Cauchy
+kernel by $x$ leaves the homogeneous distributions. This reflects the classical fact that
+$r^{-m}$ on $\R^m\setminus\{0\}$ has no homogeneous extension to $\R^m$, as
+$\ip{r^{-m}}\psi=a_m\neq0$ violates (3.2.25) of~\cite{Hor83} (by the formula for $S(v)$
+that follows it); see also~\cite[Ch.~I, \S3]{GS64}. Likewise $T_{2-m}=r^2T_{-m}=r^{2-m}$ is
+homogeneous of degree $2-m$, the first exceptional degree for $r^2$, and
+$r^2S=r^{2-m}$ has no solution homogeneous of degree $-m$, by the same defect
+$(E+m)T_{-m}=a_m\delta$.
+\end{example}
+
+\subsection{The uniqueness statements with a symmetry condition}
+
+The other three uniqueness statements of~\cite[\S6]{Bra24a} add a symmetry condition
+(radial or signum-radial), and with it, imposed on the solution, they hold on the full
+classes. Here $T$ is
+\emph{radial} if it is annihilated by the angular momenta $L_{jk}=x_j\partial_k-x_k\partial_j$,
+and \emph{signum-radial} if $\Gamma T=(m-1)T$; for $m\ge2$ these are the conditions
+of~\cite[Definition~10]{Bra24a}: $T$ depends only on $r$, or $\omega T$ does.
+
+\begin{theorem}\label{thm:survivors}
+Let $m\ge2$ and $k\in\C$.
+\begin{enumerate}
+  \item[(i)] For every linear $T$, $xS=T$ has at most one signum-radial solution.
+  \item[(iv)] $r^2S=T$ has, for every linear $T$, at most one radial solution homogeneous of
+    degree $k-2$ if and only if $k\neq-m+2$.
+  \item[(v)] $r^2S=T$ has, for every linear $T$, at most one signum-radial solution
+    homogeneous of degree $k-2$ if and only if $k\neq-m+1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Two solutions differ by a null-solution $D$ of $x$, in (i), or of $r^2$, in (iv) and (v),
+which has the symmetry. (i) For all $S$, $\partial(xS)=-ES+\Gamma S-mS$, from $x\partial+\partial x=-2E-m$ and
+$x\partial-\partial x=m-2\Gamma$~\cite[p.~5]{Bra24a}; with $xD=0$ and $\Gamma D=(m-1)D$ this
+gives $ED=-D$. A null-solution of $x$ is some $P(\nabla)\delta$ with homogeneous
+parts of degrees $-m-j\le-m<-1$ (Proposition~\ref{prop:hom-kernel}), so $D=0$. (iv), (v) For all
+$S$, $\Delta(r^2S)=r^2\Delta S+4ES+2mS$ and $r^2\Delta S=E^2S+(m-2)ES+\Delta^*S$, with
+$\Delta^*=(m-2)\Gamma-\Gamma^2$. With $r^2D=0$ and $ED=\mu D$, $\mu=k-2$, this gives
+$(\mu^2+(m+2)\mu+2m)D+\Delta^*D=0$. For radial $D$, $\Gamma D=0$, so $(\mu+2)(\mu+m)D=0$; for
+signum-radial $D$, $\Delta^*D=-(m-1)D$, so $(\mu+1)(\mu+m+1)D=0$. A nonzero $D$ has
+$\mu\in\{-m-j\}$ (Proposition~\ref{prop:hom-kernel}), which contains $-1$ never and $-2$ only as
+$-m$ for $m=2$; so a radial $D$ vanishes unless $\mu=-m$, that is $k=-m+2$, and a
+signum-radial one unless $\mu=-m-1$, that is $k=-m+1$. At $k=-m+2$ the equation $r^2S=0$ has
+the two radial solutions $0$ and $\delta$, and at $k=-m+1$ the two signum-radial solutions $0$
+and $\partial\delta$.
+\end{proof}
+
+The numbering follows~\cite[\S6]{Bra24a}, whose items (i), (iv) and (v) these are. The source
+puts the symmetry on $T$ (radial $T$ in (i) and (iv), signum-radial $T$ in (v)) and leaves
+implicit that the value has the matching symmetry; read literally on the full class, with no
+symmetry on the solution, all three fail already for $T=0$, which is radial and
+signum-radial, and (i) and (iv) also for the radial $T=\delta$ (the counterexamples of
+Table~\ref{tab:sources}, rows~2--3). We read the symmetry as a condition on the solution;
+then no hypothesis on $T$ is needed. Items (ii) and (iii) are replaced by
+Theorems~\ref{thm:unique-x} and~\ref{thm:unique-r2}. Taking $T=0$, the theorem says that the
+symmetry conditions remove the abundant null-solutions of Section~\ref{sec:homogeneous}: $x$ has
+no signum-radial null-solution other than $0$, the homogeneous radial null-solutions of $r^2$
+have degree $-m$, and the homogeneous signum-radial ones degree $-m-1$. For $m=1$ see
+Propositions~\ref{prop:m1-survivors} and~\ref{prop:m1-def10}.
+
+\subsection{Dimensions}
+
+How large are these spaces? A left monogenic polynomial is determined by its coefficients
+with $\beta_i=0$, for any fixed coordinate $i$, and these can be prescribed freely: the
+first identity of~\eqref{eq:coeff} at $\gamma$,
+\[
+  (\gamma_i+1)\,e_i\,c_{\gamma+\varepsilon_i}
+  =-\sum_{j\neq i}(\gamma_j+1)\,e_j\,c_{\gamma+\varepsilon_j},
+\]
+gives the coefficients with $\beta_i=l+1$ from those with $\beta_i=l$, since
+$e_i^{-1}=-e_i$. For harmonic polynomials the condition steps $\beta_i$ by two, and the
+coefficients with $\beta_i\in\{0,1\}$ are free.
+
+\begin{theorem}\label{thm:param}
+Let $i\in\{1,\dots,m\}$ and $j\in\N$.
+\begin{enumerate}
+  \item For every choice of $f_\beta\in\Cl$ on the set $F_j=\{\beta:\beta_i=0,\ |\beta|=j\}$
+    there is exactly one null-solution $S$ of $x$, homogeneous of degree
+    $-m-j$, whose coefficients $c_\beta$ (read through the moments~\eqref{eq:moments}) equal
+    $f_\beta$ on $F_j$.
+  \item The same holds for $r^2$, with $F_j$ replaced by
+    $H_j=\{\beta:\beta_i\le1,\ |\beta|=j\}$.
+  \item $|F_j|=\binom{m+j-2}{j}$, and $|H_{j}|=|F_{j}|+|F_{j-1}|$ for $j\ge1$; for
+    $m=1$ read $\binom{-1}{0}=1$.
+  \item Hence, with $\dim_\C\Cl=2^m$ (Chevalley's basis $e_I$, $I\subseteq\{1,\dots,m\}$), the null-solutions of $x$
+    homogeneous of degree $-m-j$ form a complex space of dimension $2^m\binom{m+j-2}{j}$,
+    and those of $r^2$ one of dimension
+    $2^m\bigl(\binom{m+j-2}{j}+\binom{m+j-3}{j-1}\bigr)$ for $j\ge1$, and $2^m$ for $j=0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1), (2): by Proposition~\ref{prop:hom-kernel} these null-solutions are the $P(\nabla)\delta$
+with $P$ left monogenic (harmonic) and homogeneous of degree $j$, and $P$ is read off from the
+moments~\eqref{eq:moments}; the recursion above determines the coefficients with $\beta_i\ge1$
+($\beta_i\ge2$) from those on $F_j$ ($H_j$) and leaves the latter free. (3): a multi-index in
+$F_j$ is one of degree $j$ in $m-1$ variables, and $H_j$ splits by $\beta_i\in\{0,1\}$ into $F_j$
+and a copy of $F_{j-1}$. (4) follows from (1)--(3).
+\end{proof}
+
+The dimensions in (4) are the familiar dimensions of the spaces of homogeneous
+$\Cl$-valued monogenic and harmonic polynomials~\cite{BDS82,DSS92}, from the decomposition
+of~\cite[\S2]{BCRS89}. Table~\ref{tab:summary} collects the results of this section.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright}p{0.30\textwidth}>{\raggedright}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}@{}}
+\toprule
+ & $x^{-1}T$, degree $k-1$ & $r^{-2}T$, degree $k-2$ \\
+\midrule
+Printed exceptional $k$ & $1-m$ & $1-m$, $2-m$ \\
+Exceptional $k$, $m\ge2$ (Theorems~\ref{thm:unique-x}, \ref{thm:unique-r2})
+  & $1-m-j$, $j\in\N$ & $2-m-j$, $j\in\N$ \\
+Homogeneous null-solutions there (Theorem~\ref{thm:param})
+  & dimension $2^m\binom{m+j-2}{j}$
+  & dimension $2^m\bigl(\binom{m+j-2}{j}+\binom{m+j-3}{j-1}\bigr)$ for $j\ge1$; for $j=0$ the $\delta c$ (Proposition~\ref{prop:hom-kernel}), dimension $2^m$ \\
+A homogeneous solution exists there iff (Corollary~\ref{cor:flux})
+  & $\ip{x^\beta xT}{E\chi/r^2}=0$ for $|\beta|=j$
+  & $\ip{x^\beta T}{E\chi/r^2}=0$ for $|\beta|=j$ \\
+Exceptional $k$, $m=1$ (Proposition~\ref{prop:m1-unique}) & $0$ & $0$, $1$ \\
+\bottomrule
+\end{tabular}
+\caption{Homogeneous division by $x$ and by $r^2$, for a distribution $T$ homogeneous of
+degree $k$. Off the exceptional $k$ there is exactly one homogeneous solution
+(Proposition~\ref{prop:hom-exist} for $m\ge2$; for $m=1$, Appendix~\ref{sec:m1}).}\label{tab:summary}
+\end{table}
+
+\section{Division by powers of \texorpdfstring{$x$}{x} and of \texorpdfstring{$r^2$}{r²}}\label{sec:powers}
+
+The description of all solutions, the uniqueness and existence of homogeneous solutions with
+the test at the exceptional degrees, and the dimensions of
+Sections~\ref{sec:kernel}--\ref{sec:homogeneous} extend to every power. Write
+$x^nS$ and $r^{2n}S$ for the $n$-fold products; since $x^2=-r^2$, the case $n=1$ for $r^2$ is
+the case $n=2$ for $x$.
+
+\begin{theorem}\label{thm:powers}
+Let $m\ge1$ and $n\in\N$.
+\begin{enumerate}
+  \item A distribution $S$ satisfies $x^nS=0$ if and only if $S=P(\nabla)\delta$
+    with $\partial_\xi^nP=0$, and $r^{2n}S=0$ if and only if $S=P(\nabla)\delta$ with
+    $\Delta_\xi^nP=0$.
+  \item For every distribution $T$, $x^nS=T$ has a solution $S_1$, and the solutions are
+    exactly the $S_1+P(\nabla)\delta$ with $\partial_\xi^nP=0$; likewise for
+    $r^{2n}S=T$, with $\Delta_\xi^nP=0$.
+  \item For tempered $T$, $x^nS=T$ and $r^{2n}S=T$ have tempered solutions, and every
+    solution is tempered.
+  \item A tempered $S$ satisfies $x^nS=0$ if and only if $\partial^nF[S]=0$, and $r^{2n}S=0$ if
+    and only if $\Delta^nF[S]=0$. Hence a tempered distribution $U$ with $\partial^nU=0$
+    ($\Delta^nU=0$) is a polynomial $\sum_\beta(2\pi i)^{|\beta|}y^\beta c_\beta$ with
+    $\partial_\xi^nP=0$ ($\Delta_\xi^nP=0$) for $P=\sum_\beta\xi^\beta c_\beta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+If $x^nS$ vanishes away from the origin, so does $S$. For $n=1$: a test function $\varphi$
+vanishing near the origin is $r^2\psi$ with $\psi$ vanishing near the origin, so
+$\ip S\varphi=\ip{r^2S}\psi=-\ip{x(xS)}\psi=0$; induction on $n$ gives the general case, and
+the same argument applies to $r^{2n}$. So a null-solution is some $P(\nabla)\delta$
+by the structure theorem, and iterating Lemma~\ref{lem:shift} gives
+$x^nP(\nabla)\delta=(-1)^n(\partial_\xi^nP)(\nabla)\delta$ and
+$r^{2n}P(\nabla)\delta=(\Delta_\xi^nP)(\nabla)\delta$, which vanish exactly when the
+polynomials do, by~\eqref{eq:moments}. For (2), apply Theorem~\ref{thm:solutions} $n$ times,
+and for $r^{2n}$ its $r^2$ step; two solutions differ by a null-solution. For (3), apply
+Proposition~\ref{prop:tempered} $n$ times; a solution differs from a tempered one by some $P(\nabla)\delta$, which is tempered. For (4),
+$F[x^nS]=(-\frac1{2\pi i})^n\partial^nF[S]$ and $F[r^{2n}S]=(-\frac1{4\pi^2})^n\Delta^nF[S]$
+for tempered $S$, and (1) applies to $S=F^{-1}[U]$, as in the Fourier reading after
+Theorem~\ref{thm:kernel-r2}.
+\end{proof}
+
+\begin{theorem}\label{thm:powers-hom}
+Let $n\ge1$ and $k\in\C$.
+\begin{enumerate}
+  \item Let $m\ge2$. The equation $x^nS=T$ has, for every linear $T$, at most one solution
+    homogeneous of degree $k-n$ if and only if $k\notin\{n-m-j:j\in\N\}$; and $r^{2n}S=T$
+    has, for every linear $T$, at most one solution homogeneous of degree $k-2n$ if and only
+    if $k\notin\{2n-m-j:j\in\N\}$.
+  \item Let $m\ge1$ and let $T$ be a distribution homogeneous of degree $k$. If
+    $k\notin\{n-m-j:j\in\N\}$, then $x^nS=T$ has exactly one solution homogeneous of degree
+    $k-n$; if $k\notin\{2n-m-j:j\in\N\}$, then $r^{2n}S=T$ has exactly one solution
+    homogeneous of degree $k-2n$.
+  \item Let $m\ge2$ and $\nu\in\C$. The equation $x^nS=T$ has, for every linear $T$, at most
+    one radial solution homogeneous of degree $\nu$ if and only if
+    $\nu\notin\{-m-2l:2l<n\}$, and at most one signum-radial one if and only if
+    $\nu\notin\{-m-1-2l:2l+2\le n\}$; for $r^{2n}S=T$ the sets are $\{-m-2l:l<n\}$ and
+    $\{-m-1-2l:l<n\}$.
+\end{enumerate}
+\end{theorem}
+
+A solution of $x^nS=T$ homogeneous of degree $k-n$ can exist only if $T$ is homogeneous of
+degree $k$, since $x^n$ raises the degree by $n$; likewise for $r^{2n}$, which raises it by
+$2n$. So in (1) only such $T$ matter. For $m=1$ see Proposition~\ref{prop:m1-powers}.
+
+\begin{proof}
+Two such solutions of $x^nS=T$ differ by a null-solution $P(\nabla)\delta$ of $x^n$
+homogeneous of degree $k-n$, and likewise for $r^{2n}$ with degree $k-2n$; by
+Lemma~\ref{lem:shift} and~\eqref{eq:moments} it vanishes unless this degree is some $-m-j$. At the excluded degrees, $T=0$ has the two
+solutions $0$ and $W^j\delta$ of Example~\ref{ex:witness}, which is a null-solution of $x$,
+hence of $x^n$ and of $r^{2n}$. Existence in (2) is the case of
+Proposition~\ref{prop:powers-obstruction} below in which its condition is empty: off the
+excluded degrees no $\beta$ has $-m-|\beta|=k-n$, or $k-2n$ for $r^{2n}$. For (3),
+multiplication by $r^2$ commutes with the angular momenta and with $\Gamma$, so it preserves
+both symmetries, and it raises the degree by two. If $D$ is a radial homogeneous null-solution
+of $r^{2n}$ of degree $\nu$, then $r^{2(n-1)}D$ is one of $r^2$ of degree $\nu+2n-2$; by the
+remark after Theorem~\ref{thm:survivors} it vanishes unless this degree is $-m$, and induction
+on $n$ gives the set for $r^{2n}$. The signum-radial case is the same, with $-m-1$ in place of
+$-m$. For $x^n$, a
+null-solution of $x^n$ is one of $r^{2p}$ when $2p\ge n$, since $x^{2p}=(-1)^pr^{2p}$; and for
+odd $n=2p+1$ and signum-radial $D$, $x^{2p}D$ is a signum-radial null-solution of $x$, hence
+$0$ by Theorem~\ref{thm:survivors}(i). The sets are sharp: $\partial^{2l}\delta$ is radial and
+$\partial^{2l+1}\delta$ signum-radial, of degrees $-m-2l$ and $-m-1-2l$, and $x^p\partial^q\delta=0$
+for $p>q$, since $x$ lowers the order of $\partial^q\delta$ by one and $x\delta=0$; so at each
+excluded degree $T=0$ has the two solutions $0$ and $\partial^{2l}\delta$ in the radial case,
+and $0$ and $\partial^{2l+1}\delta$ in the signum-radial case (for $r^{2n}$ use
+$r^{2n}=(-1)^nx^{2n}$). For $n=1$, the $r^2$ half of (3) is
+Theorem~\ref{thm:survivors}(iv), (v) with $\nu=k-2$, and the signum-radial half for $x$ is
+Theorem~\ref{thm:survivors}(i); its radial half says that a radial homogeneous null-solution
+of $x$ has degree $-m$ (Lemma~\ref{lem:symmetric-null}(1)).
+\end{proof}
+
+At the exceptional degrees existence is decided as in Proposition~\ref{prop:obstruction}.
+
+\begin{proposition}\label{prop:powers-obstruction}
+Let $m\ge1$, $n\in\N$, let $T$ be homogeneous of degree $k$, and let $S_0$ be a solution of
+$x^nS=T$. Then $x^nS=T$ has a solution homogeneous of degree $k-n$ if and only if $\mathrm{mom}_\beta\bigl((E-(k-n))S_0\bigr)=0$ for every $\beta$ with
+$-m-|\beta|=k-n$. The same holds for $r^{2n}S=T$ with $k-2n$ in place of $k-n$. For
+$n\ge1$, $x^nS=U_{1-m}$ has no solution homogeneous of degree $1-m-n$, and
+$r^{2n}S=r^{2-m}$ none homogeneous of degree $2-m-2n$.
+\end{proposition}
+
+\begin{proof}
+Put $\nu=k-n$ and $R=(E-\nu)S_0$. Since $x^n(ES)=E(x^nS)-n\,x^nS$, we get
+$x^nR=k T-nT-\nu T=0$, so $R=P(\nabla)\delta$ with $\partial_\xi^nP=0$
+(Theorem~\ref{thm:powers}). By Lemma~\ref{lem:shift}, $E-\nu$ multiplies the coefficient
+$c_\beta$ by $\kappa_\beta=-m-|\beta|-\nu$, which depends on $|\beta|$ only; rescaling the
+homogeneous parts of $P$ keeps $\partial_\xi^nP=0$, since $\partial_\xi^n$ lowers the degree by
+$n$. So the proof of Proposition~\ref{prop:obstruction} goes through with $\partial_\xi^n$ in
+place of $\partial_\xi$, and likewise for $r^{2n}$ with $\Delta_\xi^n$. For the examples: if
+$x^nS=U_{1-m}$ with $S$ homogeneous of degree $1-m-n$, then $x^{n-1}S$ is a solution
+of $xS'=U_{1-m}$ homogeneous of degree $-m$, which Example~\ref{ex:obstruction} excludes; the
+same reduction applies to $r^{2-m}$.
+\end{proof}
+
+As in Corollary~\ref{cor:flux}, the test can be read off $T$. Since $E\chi$ vanishes near the
+origin, dividing it $n$ times by $r^2$ shows that $\psi_n=E\chi/r^{2n}$ is a test function. Let
+$|\beta|=j_0$ with $-m-j_0=\nu$. Then $x^\beta(E-\nu)S_0=(E+m)(x^\beta S_0)$, so
+$\mathrm{mom}_\beta\bigl((E-\nu)S_0\bigr)=-\ip{x^\beta S_0}{E\chi}=-\ip{r^{2n}x^\beta S_0}{\psi_n}$.
+If $r^{2n}S_0=T$, this is $-\ip{x^\beta T}{\psi_n}$; if $x^nS_0=T$, then $r^{2n}=(-1)^nx^{2n}$
+makes it $-(-1)^n\ip{x^\beta x^nT}{\psi_n}$. This proves:
+
+\begin{corollary}\label{cor:powers-flux}
+Let $m\ge1$, $n,j_0\in\N$, and let $T$ be a distribution. If $T$ is homogeneous of degree
+$k=n-m-j_0$, then $x^nS=T$ has a solution homogeneous of degree $k-n$ if and only if $\ip{x^\beta x^nT}{E\chi/r^{2n}}=0$ for every $|\beta|=j_0$. If $T$ is homogeneous of degree
+$k=2n-m-j_0$, then $r^{2n}S=T$ has a solution homogeneous of degree $k-2n$ if and only
+if $\ip{x^\beta T}{E\chi/r^{2n}}=0$ for every $|\beta|=j_0$.
+\end{corollary}
+
+The conditions do not depend on the choice of $\chi$, by the computation after
+Corollary~\ref{cor:flux} with $r^{2n}$ in place of $r^2$ and $u$ homogeneous of degree $2n-m$.
+
+The dimensions of Theorem~\ref{thm:param}(4) extend as well. Let $\mathcal P_j$ be the space of
+$\Cl$-valued polynomials $P(\xi)=\sum_{|\beta|=j}\xi^\beta c_\beta$ homogeneous of degree $j$;
+then $\dim_\C\mathcal P_j=2^m\binom{m+j-1}{j}$. The kernels of $\partial_\xi^n$ and $\Delta_\xi^n$
+are the polymonogenic and polyharmonic polynomials, whose Fischer decompositions are
+in~\cite[\S3]{BCRS89}.
+
+\begin{theorem}\label{thm:powers-dim}
+Let $m\ge1$ and $n,j\in\N$.
+\begin{enumerate}
+  \item $\partial_\xi$ maps $\mathcal P_{j+1}$ onto $\mathcal P_j$, and $\Delta_\xi$ maps
+    $\mathcal P_{j+2}$ onto $\mathcal P_j$.
+  \item The map $S\mapsto(c_\beta)_\beta$, read through the moments~\eqref{eq:moments}, is a
+    linear isomorphism from the null-solutions of $x^n$ homogeneous of degree $-m-j$
+    onto the kernel of $\partial_\xi^n$ on $\mathcal P_j$, and from those of $r^{2n}$ onto the
+    kernel of $\Delta_\xi^n$ on $\mathcal P_j$.
+  \item Hence the null-solutions of $x^n$ homogeneous of degree $-m-j$ form a complex
+    space of dimension
+    \[
+      2^m\Bigl(\binom{m+j-1}{j}-\binom{m+j-n-1}{j-n}\Bigr)\quad(j\ge n),\qquad
+      2^m\binom{m+j-1}{j}\quad(j<n),
+    \]
+    and those of $r^{2n}$ one of dimension
+    \[
+      2^m\Bigl(\binom{m+j-1}{j}-\binom{m+j-2n-1}{j-2n}\Bigr)\quad(j\ge 2n),\qquad
+      2^m\binom{m+j-1}{j}\quad(j<2n).
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), fix a coordinate $i$ and let $Q=\sum_{|\gamma|=j}\xi^\gamma q_\gamma$. The equation
+$\partial_\xi P=Q$ at $\gamma$ reads
+\[
+  (\gamma_i+1)\,e_i\,c_{\gamma+\varepsilon_i}
+  =q_\gamma-\sum_{p\neq i}(\gamma_p+1)\,e_p\,c_{\gamma+\varepsilon_p};
+\]
+as in the proof of Theorem~\ref{thm:param}, now with the source term $q_\gamma$, it gives the
+coefficients with $\beta_i=l+1$ from those with $\beta_i=l$. Starting from $c_\beta=0$ for
+$\beta_i=0$ it defines a $P\in\mathcal P_{j+1}$ with $\partial_\xi P=Q$. For $\Delta_\xi$ the
+equation steps $\beta_i$ by two, and one starts from $c_\beta=0$ for $\beta_i\le1$. Hence
+$\partial_\xi^n$ maps $\mathcal P_{j+n}$ onto $\mathcal P_j$, and $\Delta_\xi^n$ maps
+$\mathcal P_{j+2n}$ onto $\mathcal P_j$, while $\partial_\xi^n$ vanishes on $\mathcal P_j$
+for $j<n$ and $\Delta_\xi^n$ for $j<2n$. For (2), a null-solution of $x^n$ is
+$P(\nabla)\delta$ with $\partial_\xi^nP=0$ (Theorem~\ref{thm:powers}), it is homogeneous of
+degree $-m-j$ exactly when $P\in\mathcal P_j$ (Lemma~\ref{lem:shift}), and $P$ is read off
+from the moments~\eqref{eq:moments}; likewise for $r^{2n}$. Then (3) follows from (1) and (2)
+by rank--nullity: for $j\ge n$ the kernel of $\partial_\xi^n$ on $\mathcal P_j$ has dimension
+$\dim\mathcal P_j-\dim\mathcal P_{j-n}$.
+\end{proof}
+
+For $n=1$, Pascal's rule turns these counts into those of Theorem~\ref{thm:param}(4):
+$\binom{m+j-1}{j}-\binom{m+j-2}{j-1}=\binom{m+j-2}{j}$ for $j\ge1$, and
+$\binom{m+j-1}{j}-\binom{m+j-3}{j-2}=\binom{m+j-2}{j}+\binom{m+j-3}{j-1}$ for $j\ge2$; in
+the remaining degrees both theorems give $2^m\binom{m+j-1}{j}$, for instance $2^m$ for $x$ at
+$j=0$ and $2^m m$ for $r^2$ at $j=1$. At an exceptional degree the homogeneous solutions of
+$x^nS=T$, when one, $S_1$, exists, form the affine space $S_1+K$, with $K$ the space of
+homogeneous null-solutions of $x^n$ of that degree, of the dimension given in (3): two of them
+differ by an element of $K$. The same holds for $r^{2n}S=T$.
+
+\begin{theorem}\label{thm:powers-param}
+Let $i\in\{1,\dots,m\}$ and $n,j\in\N$.
+\begin{enumerate}
+  \item For every choice of $f_\beta\in\Cl$ on the set
+    $F^n_j=\{\beta:\beta_i<n,\ |\beta|=j\}$ there is exactly one null-solution $S$
+    of $x^n$, homogeneous of degree $-m-j$, whose coefficients $c_\beta$ (read through the
+    moments~\eqref{eq:moments}) equal $f_\beta$ on $F^n_j$.
+  \item The same holds for $r^{2n}$, with $F^n_j$ replaced by
+    $H^n_j=\{\beta:\beta_i<2n,\ |\beta|=j\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:powers-dim}(2) it suffices to show that restriction to $F^n_j$ maps the
+kernel of $\partial_\xi^n$ on $\mathcal P_j$ bijectively onto $\Cl^{F^n_j}$. It is
+injective: let $\partial_\xi^nP=0$ with $c_\beta=0$ for $\beta_i<n$, and $n\ge1$. The
+coefficients $\sum_k(\gamma_k+1)\,e_k\,c_{\gamma+\varepsilon_k}$ of $Q=\partial_\xi P$
+vanish for $\gamma_i<n-1$, and $\partial_\xi^{n-1}Q=0$; by induction on $n$, $Q=0$. So $P$ is
+monogenic and vanishes on $\beta_i=0$, hence $P=0$ by the proof of
+Theorem~\ref{thm:param}. Both spaces have the same dimension: for $j\ge n$,
+$\beta\mapsto\beta-n\varepsilon_i$ maps $\{|\beta|=j,\ \beta_i\ge n\}$ onto
+$\{|\beta|=j-n\}$, so $2^m|F^n_j|=\dim\mathcal P_j-\dim\mathcal P_{j-n}$, the dimension of
+the kernel by Theorem~\ref{thm:powers-dim}; for $j<n$, $F^n_j$ is all of $\{|\beta|=j\}$ and
+the kernel all of $\mathcal P_j$. For $r^{2n}$, $Q=\Delta_\xi P$ has the coefficients
+$\sum_k(\gamma_k+1)(\gamma_k+2)\,c_{\gamma+2\varepsilon_k}$, which vanish for
+$\gamma_i<2n-2$; a harmonic $P$ vanishing on $\beta_i\le1$ is zero, and the count uses
+$\beta\mapsto\beta-2n\varepsilon_i$.
+\end{proof}
+
+\section{Consequences for the sources}\label{sec:sources}
+
+We read every statement of the sources on the full classes
+$\cls{x^{-1}T}=\{S:xS=T\}$ and $\cls{r^{-2}T}=\{S:r^2S=T\}$. For $m\ge2$ the counterexamples in
+rows~1--4 of Table~\ref{tab:sources} come from null-solutions $P(\nabla)\delta$ with
+$\deg P\ge1$ for $x$, or $\deg P\ge2$ for $r^2$: from the null-solution $N_0$ of~\eqref{eq:witness}, from
+$\partial_1\partial_2\delta$ for $r^2$, and for $Z$ from the null-solution $N_2$ of $x$ below.
+Those of row~5, at the poles of $T_\lambda$ and $U_\lambda$, come from $\delta$ and
+$\partial\delta$ (Section~\ref{sec:poles}), and those of row~6, on the signum partners $d_j$ of
+the Cartesian derivatives, from the $W^j\delta$, $j\ge0$, of Example~\ref{ex:witness}
+(Section~\ref{sec:signum}). All of them are supported at the origin, and away from it nothing
+changes: for $m\ge1$, two linear $S$ with $x^nS=T$, or with $r^{2n}S=T$, agree on every test
+function vanishing near the origin, since their difference does (proof of
+Theorem~\ref{thm:powers}). So the statements of the sources about distributions away from the
+origin are not affected.
+
+\subsection{How the sources define division}\label{sec:readings}
+
+The full classes are the sources' own definition: division by $x$ is ``always defined, albeit,
+in general, not uniquely determined''~\cite[\S7]{Bra24c}, with values in classes of
+distributions~\cite[\S3]{Bra24a}. Two other readings come to mind, and the findings of this
+section do not depend on choosing between them. One takes the printed coset as a definition,
+$x^{-1}T:=S+\delta c$ for a solution $S$. For $m\ge2$ this defines no function of $T$: $S$ and
+$S+N_0$ give disjoint cosets (Section~\ref{sec:setting}). Within one coset the printed
+uniqueness holds, but which value it singles out depends on $S$; for $T=\delta$ both
+$\frac1m\partial\delta$ and $\frac1m\partial\delta+N_0$ are obtained. The other takes $x^{-1}T$
+and $r^{-2}T$ to be the solutions with the symmetry the sources compute with, radial or
+signum-radial. Under this reading the printed lemma holds for radial solutions: two radial
+solutions of $xS=T$ differ by some $\delta c$ (Lemma~\ref{lem:symmetric-null}), and the values
+the sources compute are correct off the poles (Section~\ref{sec:failures}). It does not reach
+the statements made for every homogeneous $T$, symmetric or not. Under either reading the
+uniqueness of~\cite[\S6~(ii), (iii)]{Bra24a}, stated for every homogeneous $T$, fails at the
+exceptional degrees or singles out a value that depends on $S$;
+\cite[Proposition~3]{Bra24b}, stated for general $T$, fails; and the uniqueness stated at the
+poles of $T_\lambda$ and $U_\lambda$ fails, since there even the symmetric solutions, which the
+printed coset also contains, are not unique (Section~\ref{sec:poles}).
+
+The true half of~\eqref{eq:printed-lemma} holds: if $S\in\cls{x^{-1}T}$ then
+$S+\delta c\in\cls{x^{-1}T}$. So every statement that only asserts membership in a class
+remains true. Examples are the parametrizations of~\cite[Proposition~2]{Bra24a}, which state
+that, for a solution $S$ of $r^2S=\Delta^*T$, every $S+\delta c+\sum_j\partial_j\delta\,c_j$
+belongs to the class $r^{-2}\Delta^*T$, and the computation of particular members, such as
+$x^{-1}\delta=\tfrac1m\partial\delta+\delta c_0$~\cite[\S7]{Bra24c}.
+
+\subsection{Statements that fail and what replaces them}\label{sec:failures}
+
+The statements that a full class \emph{equals} the printed coset fail, and so do the uniqueness
+statements derived from them (Table~\ref{tab:sources}, rows~1--4). In the notation of~\cite{Bra24a}, $r^{-1}\partial_\omega T=\cls{x^{-1}(-\Gamma T)}$,
+$\partial_rT=\cls{x^{-1}ET}^\vee$ and $r^{-1}T=\cls{x^{-1}T}^\vee$. The other actions listed in
+rows~2 and~3 are classes $\cls{x^{-1}AT}$ or $\cls{r^{-2}AT}$ for
+an operator $A$ with $A\delta$ a multiple of $\delta$ ($E\delta=-m\delta$, $\Gamma\delta=0$,
+$\Delta^*\delta=0$, $Z^*\delta=-(m-1)\delta$, with $Z^*=(\Delta^*)^\vee$ the signum partner of
+$\Delta^*$, Section~\ref{sec:signum}), their images under $T\mapsto T^\vee$, or the class
+$DT=-\partial T+\cls{x^{-1}(-2E-(m-1))T}$~\cite[Proposition~3]{Bra24a}, a translate of one of
+the first kind. At $T=\delta$, homogeneous of degree $-m$, the solution
+$\frac cm\partial\delta$ of $xS=c\delta$ and its sum with $N_0$ are two solutions homogeneous of
+degree $-m-1$; likewise $-\frac c{2m}\partial^2\delta$ and its sum with
+$\partial_1\partial_2\delta$ are two solutions of $r^2S=c\delta$ homogeneous of degree $-m-2$. The class $ZT=\{R:\exists S\in DT,\ -R\in DS\}$~\cite[\S4]{Bra24a}
+is not a class of the first kind, but it contains $R+N$ with each member $R$ and every
+null-solution $N$ of $x$, since $-R-N$ lies in the same class $\cls{x^{-1}(\cdot)}$ as $-R$. The
+null-solution
+\[
+  N_2=e_1(\partial_1^2-\partial_2^2)\delta-2e_2\partial_1\partial_2\delta=W^2\delta\,e_1,\qquad
+  xN_2=0,
+\]
+homogeneous of degree $-m-2$ and nonzero ($W$ as in Example~\ref{ex:witness}), takes the place
+of $\partial_1\partial_2\delta$:
+$\frac{m+1}{2m}\Delta\delta$ and
+$\frac{m+1}{2m}\Delta\delta+N_2$ both lie in $Z\delta$.
+
+For the radial operators of~\cite[Proposition~2, Definition~6]{Bra24a} the corrected
+parametrization follows from Theorems~\ref{thm:solutions} and~\ref{thm:powers}. These operators are
+$\partial_rT=\cls{x^{-1}ET}^\vee$, $\partial_r^2T=\cls{r^{-2}E(E-1)T}$,
+$r^{-1}\partial_rT=\cls{r^{-2}ET}$ and $r^{-2}\Delta^*T=\cls{r^{-2}\Delta^*T}$.
+
+\begin{corollary}\label{cor:radial-classes}
+Let $m\ge1$ and let $T$ be a distribution. The members $S^\vee$ of $\partial_rT$ with $S$ continuous
+are exactly the $(S_0+P(\nabla)\delta)^\vee$ with $P$ left monogenic, for one of them $S_0^\vee$.
+The continuous members of $\partial_r^2T$, of $r^{-1}\partial_rT$ and of $r^{-2}\Delta^*T$ are
+exactly the $U_0+P(\nabla)\delta$ with $P$ harmonic, for one continuous member $U_0$ of the
+class in question.
+\end{corollary}
+
+\begin{proof}
+$ET$, $E(E-1)T$ and $\Delta^*T=((m-2)\Gamma-\Gamma^2)T$ are continuous, so
+Theorem~\ref{thm:solutions} and Theorem~\ref{thm:powers}(2) with $n=1$ apply.
+\end{proof}
+
+The printed parametrization $S+\delta c$ keeps exactly the terms with $\deg P=0$, and
+$S+\delta c+\sum_j\partial_j\delta\,c_j$ those with $\deg P\le1$.
+
+Row~4 of Table~\ref{tab:sources} uses the notation of~\cite{Bra24b}: $F$ is the
+Fourier transform of Section~\ref{sec:kernel}, with variable $y$; $G$ is the signumFourier transform of
+signumdistributions; $\xi=y/|y|$ is the unit vector in frequency space (not the
+polynomial variable of Section~\ref{sec:setting}); and the radial derivative $\partial_rT$
+is the class of signumdistributions $\cls{x^{-1}ET}^{\vee}=\{S^\vee:xS=ET\}$
+(\cite[Definition~6]{Bra24a}).
+The proof of~\cite[Proposition~3]{Bra24b} uses~\eqref{eq:printed-lemma} in the form
+$\cls{x^{-1}ET}=S+\delta c$. By Theorem~\ref{thm:kernel-x} the class also contains
+$S+N_0$, with $N_0=e_1\partial_2\delta+e_2\partial_1\delta$ as in~\eqref{eq:witness}. For tempered $S$, so that the Fourier
+transforms exist, $G$ maps $(S+N_0)^\vee$ to
+\[
+  \xi F[S]+2\pi i\,\xi\,(e_1y_2+e_2y_1),
+\]
+which is not of the
+printed form for any $c$. By Proposition~\ref{prop:tempered} the tempered solutions $S$ exist,
+so the corrected statement in Table~\ref{tab:sources} is not vacuous; and when $T$ is
+tempered, so is $ET$, and every solution of $xS=ET$ is tempered, so that the restriction to
+tempered solutions leaves out none.
+
+\begin{longtable}{>{\raggedright}p{0.24\textwidth}>{\raggedright}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}}
+\caption{Statements of the sources that fail as printed for $m\ge2$, with their
+corrections.}\label{tab:sources}\\
+\toprule
+Source, place & As printed & Correction \\
+\midrule
+\endfirsthead
+\toprule
+Source, place & As printed & Correction \\
+\midrule
+\endhead
+\cite[Lemma~2, p.~8]{Bra18}; \cite[Lemma~1, p.~5]{Bra24a};
+\cite[Lemma~1, p.~5243]{Bra24c}; \cite[Lemma~1, p.~4]{Bra25}
+  & $x^{-1}T=S+\delta c$ for any $S$ with $xS=T$ ($T$ scalar, except in~\cite{Bra18})
+  & Theorems~\ref{thm:kernel-x} and~\ref{thm:solutions}: the null-solutions are the
+    $P(\nabla)\delta$, $P$ left monogenic. \\
+\addlinespace
+\cite[Example~2, p.~9; Proposition~7, p.~35]{Bra18}; \cite[\S6~(ii), p.~17]{Bra24a};
+\cite[\S7, p.~5260; \S15~(ii), p.~5290]{Bra24c}; \cite[\S6~(ii), p.~15]{Bra25}
+  & $x^{-1}T$ (and with it $(\omega\partial_r)T$, $r^{-1}\partial_\omega T$,
+    $(-r^{-1}\partial_\omega+(m-1)r^{-1}\omega)T$, $DT$, $\partial_rT$, $r^{-1}T$) unique among
+    homogeneous distributions of degree $k-1$ for $k\neq-m+1$;
+    $x^{-1}\delta=\tfrac1m\partial\delta$ uniquely
+  & Theorem~\ref{thm:unique-x}: exactly for $k\notin\{1-m,-m,\dots\}$; at $T=\delta$ both
+    $\tfrac1m\partial\delta$ and $\tfrac1m\partial\delta+N_0$ qualify; each other listed action has
+    at $\delta$ two such values, differing by $N_0$ (by $N_0^\vee$ for $\partial_r$, $r^{-1}$). \\
+\addlinespace
+\cite[Remark~3, p.~20; \S11, p.~47]{Bra18}; \cite[\S6~(iii), p.~18]{Bra24a};
+\cite[\S15~(iii), p.~5290]{Bra24c}; \cite[\S6~(iii), p.~16]{Bra25}
+  & $r^{-2}T$ (and with it $\partial_r^2T$, $r^{-1}\partial_rT$, $r^{-2}\Delta^*T$, and the
+    $ZT$, $r^{-2}Z^*T$ of~\cite[\S11]{Bra18} and~\cite[\S6~(iii)]{Bra24a}, with $Z=\Delta^\vee$ and $Z^*=(\Delta^*)^\vee$ the
+    signum partners of $\Delta$ and $\Delta^*$, Section~\ref{sec:signum}) unique
+    among homogeneous distributions of degree $k-2$ for $k\neq-m+1,-m+2$
+  & Theorem~\ref{thm:unique-r2}: exactly for $k\notin\{2-m,1-m,\dots\}$; at $T=\delta$
+    both $-\tfrac1{2m}\partial^2\delta$ and $-\tfrac1{2m}\partial^2\delta+\partial_1\partial_2\delta$
+    qualify; each other listed action has at $\delta$ two such values, differing by
+    $\partial_1\partial_2\delta$, for $Z$ by the null-solution $N_2$ of $x$. \\
+\addlinespace
+\cite[Proposition~3, p.~13]{Bra24b}
+  & $G[\partial_rT]=\xi F[S]+\xi c$ for one $S$ with $xS=ET$
+  & $G$ maps the tempered members of $\partial_rT$ onto the set of the $\xi F[S]$, $S$ a
+    tempered solution of $xS=ET$; for $m\ge2$ and each such $S$, some tempered member has
+    image $\xi F[S]+\xi c$ for no $c$. \\
+\addlinespace
+\cite[\S8.5, pp.~35--36; \S\S8.7, 8.9, pp.~38--58]{Bra24a}; \cite[\S8.5, pp.~25--26; \S\S8.7, 8.9,
+pp.~27--42]{Bra25}
+  & $x^{-1}U_\lambda=T_{\lambda-1}$, $r^{-2}U_\lambda=U_{\lambda-2}$ ($\lambda\neq-m+1$),
+    $r^{-2}T_\lambda=T_{\lambda-2}$ ($\lambda\neq-m+2$) uniquely, and with them
+    $-x_j/r^2$ on $U_\lambda$, $r^{-2}Z^*T_\lambda$, $r^{-2}\Delta^*U_\lambda$; the radial
+    derivatives at the poles
+  & Section~\ref{sec:poles}: unique only off the poles; at
+    $\lambda=-1-m,-3-m,\dots$ (respectively $-m,-m-2,\dots$) the symmetric solutions are the
+    $T_{\lambda-1}+\delta c$, $U_{\lambda-2}+\partial\delta\,c$ (the $T_{\lambda-2}+\delta c$), none
+    homogeneous of the stated degree; likewise for $\partial_r^2$, $r^{-1}\partial_r$ on both
+    families and $\omega\partial_r$, $\partial_r$ on $U_\lambda$. \\
+\addlinespace
+\cite[\S9, p.~59]{Bra24a}; \cite[\S9, p.~42]{Bra25}
+  & $d_j$ unique on all $T_\lambda$, $U_\lambda$ except $U_{-m+1}$; $d_kd_j$ and $d_j^2$ except
+    $T_{-m+2}$, $U_{-m+1}$
+  & Propositions~\ref{prop:dj} and~\ref{prop:dj2}: on the full class two homogeneous members
+    of $d_jT_\lambda$ and $d_kd_jT_\lambda$ at $\lambda=1-m-2l$, and of $d_jU_\lambda$ and
+    $d_kd_jU_\lambda$ at $\lambda=-m-2l$; with symmetric members ($d_kd_j$ read as a composite)
+    $d_jT_\lambda$ has one value,
+    while $d_jU_\lambda$, $d_kd_jT_\lambda$ and $d_kd_jU_\lambda$ have none. \\
+\bottomrule
+\end{longtable}
+
+Apart from the general formula of \cite[Proposition~3]{Bra24b} (Table~\ref{tab:sources}, row~4),
+no value of $x^{-1}$, $r^{-2}$, $\partial_r$, $\partial_r^2$, $r^{-1}\partial_r$ or
+$r^{-2}\Delta^*$ computed in~\cite{Bra18,Bra24a,Bra24b,Bra24c,Bra25} changes; for the signum
+partners $d_j$ of the Cartesian derivatives see Section~\ref{sec:signum}. The distributions the
+papers work with, namely $\delta$, its Dirac powers $\partial^q\delta$, $T_\lambda$, $U_\lambda$
+and their signum counterparts, are radial or signum-radial. For $m\ge2$, among the solutions of the matching symmetry at most one is homogeneous of a given degree, except where the papers themselves record
+non-uniqueness. For $x^{-1}$ this is Theorem~\ref{thm:survivors}(i) for signum-radial solutions;
+a radial homogeneous null-solution of $x$ is one of $r^2=-x^2$ and so has degree $-m$ (the
+remark after Theorem~\ref{thm:survivors}); for $r^{-2}$ it is Theorem~\ref{thm:survivors}(iv),
+(v). So the printed values of $x^{-1}$, $r^{-2}$, $\partial_r$, $\partial_r^2$, $r^{-1}\partial_r$
+and $r^{-2}\Delta^*$ on these distributions remain correct once ``the'' is read as ``the
+unique solution of the stated degree with the matching symmetry''. This holds wherever
+the distribution acted on is homogeneous, that is, off the poles $\lambda\in\{-m-2l\}$ of
+$T_\lambda$ and $\lambda\in\{-1-m-2l\}$ of $U_\lambda$; the poles are treated in
+Section~\ref{sec:poles}. What changes
+is the justification and a few descriptions of whole classes:
+\begin{itemize}
+  \item \cite[\S7, p.~5260]{Bra24c} states that division by $x$ is uniquely determined for
+    distributions that are radial or homogeneous of degree $\neq-m+1$, and derives
+    $x^{-1}\delta=\frac1m\partial\delta$, and the divisions of the derivatives of $\delta$ by
+    powers of $x$, from homogeneity (``forcing the arbitrary constant $c_0$ to be zero''). The
+    homogeneity argument fails, since $\delta$ has degree $-m$, an exceptional degree of
+    Theorem~\ref{thm:unique-x}; the radial route stands, read as uniqueness of the
+    signum-radial solution (Theorem~\ref{thm:survivors}(i)); the values, which are homogeneous, are the only solutions
+    of their degree with the matching symmetry (Theorem~\ref{thm:powers-hom}(3)).
+  \item \cite[\S8.5, p.~36]{Bra24a} and \cite[\S8.5, p.~26]{Bra25} state that the components $-x_j/r^2$ of $x^{-1}$ act uniquely on
+    all $T_\lambda$ and $U_\lambda$ except $U_{-m+1}$. Applied to the radial solution of
+    $\cls{r^{-2}T}$ they have one value for every $T$, since two radial solutions differ by some
+    $\delta c$ (Lemma~\ref{lem:symmetric-null}) and $x_j\delta=0$; on $U_\lambda$ the
+    signum-radial solution of the stated degree is unique off the poles
+    (Theorem~\ref{thm:survivors}(v)). On the full class they are not unique:
+    $r^2\partial_1\partial_2\delta=0$ while $x_1\partial_1\partial_2\delta=-\partial_2\delta\neq0$.
+  \item The class $\cls{r^{-2}U_{-m+1}}$, which \cite[\S8.5, p.~36]{Bra24a} and \cite[\S8.5,
+    p.~26]{Bra25} write as $U_{-m-1}$ plus
+    multiples of $\partial\delta$, has no solution homogeneous of degree $-m-1$ at all:
+    for such an $S$, $-xS$ would be a solution of $xS'=U_{-m+1}$ homogeneous of
+    degree $-m$, which Example~\ref{ex:obstruction} excludes. The sources mark this case as
+    non-unique; its solutions are one of them plus every $P(\nabla)\delta$ with $P$
+    harmonic (Theorem~\ref{thm:powers}(2) with $n=1$).
+  \item \cite[Lemma~3\,(iv), p.~95]{Bra24a} and \cite[Lemma~2\,(iv), pp.~67--68]{Bra25} derive
+    $r^{-2}\delta=\frac1{2m}\Delta\delta$ from $r^2\Delta\delta=2m\delta$ ``considering the
+    homogeneity of the delta distribution''. This fails, since $\delta$ has degree $-m$, an
+    exceptional degree of Theorem~\ref{thm:unique-r2}: $\frac1{2m}\Delta\delta+\partial_1\partial_2\delta$
+    is a second solution homogeneous of degree $-m-2$, and $x_1x_2$ maps it to $\delta$, not to
+    $0$. So (vi) of that lemma, $x_jx_kr^{-2}\delta=0$ for $j\neq k$, depends on the solution. It
+    holds, with the rest of the lemma, for $\frac1{2m}\Delta\delta$, the only radial solution homogeneous of degree
+    $-m-2$ (Theorem~\ref{thm:survivors}(iv)); since $x_jx_k\delta=0$, (vi) holds for every
+    radial solution.
+  \item The identities
+    of~\cite[\S12.5, pp.~100--101]{Bra24a} and \cite[\S11.5, pp.~71--72]{Bra25} use this value
+    and $r^{-4}\delta=\frac1{8m(m+2)}\partial^4\delta$. The latter, $R=\frac1{8m(m+2)}\Delta^2\delta$,
+    is the only radial solution of $r^4S=\delta$ homogeneous of degree $-m-4$
+    (Theorem~\ref{thm:powers-hom}(3)), and
+    $x_ix_jR=\frac1{m(m+2)}\partial_i\partial_j\delta+[i=j]\frac1{2m(m+2)}\Delta\delta$, the values
+    printed there for $\omega_i\omega_jr^{-2}\delta=x_ix_jr^{-4}\delta$. Both follow from
+    $x_ix_j\Delta^2\delta=8\partial_i\partial_j\delta+4[i=j]\Delta\delta$ and
+    $r^2\Delta^2\delta=4(m+2)\Delta\delta$, which come from $x_j\Delta=\Delta x_j-2\partial_j$ and
+    $\Delta(r^2S)=r^2\Delta S+4ES+2mS$.
+\end{itemize}
+The same cosets appear in~\cite[\S4]{Bra19} for $x$ and in the proof of~\cite[Proposition~1]{BSV17}
+for $r^2$. Neither changes a value: \cite[Example~4]{Bra19} fixes the constant in
+$x^{-1}\delta$ by rotation invariance, and $\frac1m\partial\delta$ is indeed the only
+signum-radial solution of $xS=\delta$ (Theorem~\ref{thm:survivors}(i)); the value
+$\partial_r^2\delta=\frac12(m+1)\Delta\delta$ of~\cite{BSV17} is the only continuous radial member
+of $\partial_r^2\delta=\cls{r^{-2}E(E-1)\delta}$ homogeneous of degree $-m-2$
+(Theorem~\ref{thm:survivors}(iv)).
+
+\subsection{The poles}\label{sec:poles}
+
+Off the poles the symmetry and the degree select one solution. At the poles the degree is not
+available, and what remains is the following.
+
+\begin{lemma}\label{lem:symmetric-null}
+Let $D$ be continuous, and in (2), (3) let $m\ge2$.
+\begin{enumerate}
+  \item $xD=0$ and $D$ is radial if and only if $D=\delta c$ for some $c\in\Cl$.
+  \item $r^2D=0$ and $D$ is radial if and only if $D=\delta c$ for some $c\in\Cl$.
+  \item $r^2D=0$ and $D$ is signum-radial if and only if $D=\partial\delta\,c$ for some
+    $c\in\Cl$.
+\end{enumerate}
+Hence, for $m\ge1$ and every $\lambda\in\C$, the continuous radial solutions of $xS=U_\lambda$ are exactly
+the $T_{\lambda-1}+\delta c$; for $m\ge2$, those of $r^2S=T_\lambda$ are exactly the
+$T_{\lambda-2}+\delta c$, and the continuous signum-radial solutions of $r^2S=U_\lambda$ exactly
+the $U_{\lambda-2}+\partial\delta\,c$.
+\end{lemma}
+
+\begin{proof}
+No homogeneity is assumed. (1) For all $S$, $\partial(xS)+x\partial S=-2ES-mS$ and
+$x\partial S=-ES-\Gamma S$; with $xD=0$ and $\Gamma D=0$ this gives $ED=-mD$, and
+Proposition~\ref{prop:hom-kernel} gives $D=\delta c$. (2), (3) The identities in the proof of
+Theorem~\ref{thm:survivors} give $(E^2+(m+2)E+2m)D+\Delta^*D=0$ when $r^2D=0$. For radial $D$
+this is $(E+2)(E+m)D=0$; on $D=P(\nabla)\delta$ (Theorem~\ref{thm:kernel-r2}) it multiplies
+$c_\beta$ by $(2-m-|\beta|)(-|\beta|)$, which vanishes only at $\beta=0$, so $D=\delta c$. For
+signum-radial $D$ it is $(E+1)(E+m+1)D=0$, which leaves only $|\beta|=1$, so
+$ED=-(m+1)D$; then $\partial(xD)=-ED+\Gamma D-mD=mD$, and $xD$ is a null-solution of $x$
+($x^2D=-r^2D=0$) homogeneous of degree $-m$, some $\delta a$, so $D=\frac1m\partial\delta\,a$.
+Conversely $\delta$ is radial and $\partial\delta$ signum-radial, and $x\delta=0$,
+$r^2\partial\delta=0$. The last statement follows, since $xT_{\lambda-1}=U_\lambda$,
+$r^2T_{\lambda-2}=T_\lambda$ and $r^2U_{\lambda-2}=U_\lambda$, and two solutions with the same
+symmetry differ by a null-solution with that symmetry.
+\end{proof}
+
+\cite[\S8.5, pp.~35--36]{Bra24a} and \cite[\S8.5, pp.~25--26]{Bra25} give $x^{-1}U_\lambda=T_{\lambda-1}$
+and $r^{-2}U_\lambda=U_{\lambda-2}$ for $\lambda\neq-m+1$, and $r^{-2}T_\lambda=T_{\lambda-2}$ for
+$\lambda\neq-m+2$, and state that these exceptions are the only non-unique cases. Off the poles,
+homogeneity of the stated degree selects $T_{\lambda-1}$, $T_{\lambda-2}$ and $U_{\lambda-2}$
+among the solutions of Lemma~\ref{lem:symmetric-null}. Where $T_{\lambda-1}$, $T_{\lambda-2}$ or
+$U_{\lambda-2}$ is at a pole, it does not: $(E+m+2l)T_{-m-2l}$ is a nonzero multiple of
+$\partial^{2l}\delta$, and for $l\ge1$, $(E+m+2l-1)U_{1-m-2l}$ is one of $\partial^{2l-1}\delta$
+\cite[\S8.3, (30)--(31), p.~31]{Bra24a},
+as $U_{1-m-2l}=xT_{-m-2l}$. So no $T_{-m-2l}+\delta c$ is homogeneous of degree $-m-2l$, and
+for $l\ge1$ no $U_{1-m-2l}+\partial\delta\,c$ of degree $1-m-2l$. In terms of $\lambda$:
+$\lambda-1=-m-2l$ for $x^{-1}U_\lambda$, $\lambda-2=-m-2l$ for $r^{-2}T_\lambda$, and
+$\lambda-2=1-m-2l$ for $r^{-2}U_\lambda$. The printed exceptions are $l=0$ for the first two and
+$l=1$ for the third; there the sources claim no uniqueness, and for the first two, at $l=0$, no radial solution
+has the degree at all. The poles with $l\ge1$ for the first two, and with $l\ge2$ for the third, are new, and at them
+the stated uniqueness fails:
+\begin{itemize}
+  \item $x^{-1}U_\lambda$ at $\lambda=-1-m,-3-m,\dots$
+  \item $r^{-2}T_\lambda$ at $\lambda=-m,-m-2,\dots$
+  \item $r^{-2}U_\lambda$ at $\lambda=-1-m,-3-m,\dots$
+  \item The components $-x_j/r^2$ of $x^{-1}$ on $U_\lambda$ (\cite[\S8.5, p.~36]{Bra24a},
+    \cite[\S8.5, p.~26]{Bra25}), at the same $\lambda$ as $r^{-2}U_\lambda$: $x_j\partial\delta=-e_j\delta\neq0$
+    separates $x_jU_{\lambda-2}$ from $x_j(U_{\lambda-2}+\partial\delta)$. On $T_\lambda$ the
+    components are unaffected, as $x_j\delta=0$.
+  \item $r^{-2}Z^*T_\lambda=-(m-1)T_{\lambda-2}$, stated for $\lambda\neq-m+2$, and
+    $r^{-2}\Delta^*U_\lambda=-(m-1)U_{\lambda-2}$, stated for every $\lambda$ with $U_{-m+1}$
+    among the cases recorded as non-unique (\cite[\S8.9, p.~53]{Bra24a},
+    \cite[\S8.9, p.~38]{Bra25}). Since $Z^*T_\lambda=-(m-1)T_\lambda$ and
+    $\Delta^*U_\lambda=-(m-1)U_\lambda$ for every $\lambda$, these classes are $-(m-1)$ times
+    those of $r^{-2}T_\lambda$ and $r^{-2}U_\lambda$, and their uniqueness fails at the same
+    $\lambda$.
+\end{itemize}
+The radial derivatives fail at the poles for the same reason. The sources print their values
+at the poles too (\cite[\S\S8.7, 8.9, pp.~38--58]{Bra24a}, \cite[\S\S8.7, 8.9,
+pp.~27--42]{Bra25}) and state all of them to be unique except on $T_{-m+2}$ and $U_{-m+1}$
+(\cite[\S8.9, p.~53; \S13, p.~104]{Bra24a}, \cite[\S8.9, p.~38; \S12, p.~75]{Bra25}). At a pole $\lambda=-m-2l$ of
+$T_\lambda$ the distributions $ET_\lambda$ and $E(E-1)T_\lambda$ carry the defect of $T_\lambda$
+and are not homogeneous of degree $\lambda$; the same holds for $EU_\lambda$ and
+$E(E-1)U_\lambda$ at a pole $\lambda=-1-m-2l$ of $U_\lambda$. Since $x$ raises the degree by one
+and $r^2$ by two, no member of $\partial_r^2T_\lambda$, $r^{-1}\partial_rT_\lambda$,
+$\partial_r^2U_\lambda$ or $r^{-1}\partial_rU_\lambda$ is homogeneous of degree $\lambda-2$.
+Likewise no member of $\omega\partial_rU_\lambda=\cls{x^{-1}(-EU_\lambda)}$, or of the class
+$\cls{x^{-1}EU_\lambda}$ whose images form $\partial_rU_\lambda$, is homogeneous of degree
+$\lambda-1$. Each of these classes contains, with a symmetric member $S$, every $S+\delta c$
+(every $S+\partial\delta\,c$ for $\partial_r^2U_\lambda$ and $r^{-1}\partial_rU_\lambda$). So the stated uniqueness of
+$\partial_r^2$ and $r^{-1}\partial_r$ fails at every pole of $T_\lambda$ and of $U_\lambda$, and
+that of $\omega\partial_r$ and $\partial_r$ at every pole of $U_\lambda$. On $T_\lambda$ the
+latter two stay unique, as their continuous signum-radial member is (Theorem~\ref{thm:survivors}(i)). None
+of this comes from~\eqref{eq:printed-lemma}: the printed cosets contain the same
+$T_{\lambda-1}+\delta c$, $T_{\lambda-2}+\delta c$ and $U_{\lambda-2}+\partial\delta\,c$.
+
+\section{Signumdistributions}\label{sec:signum}
+
+A signumdistribution ${}^s U$ is given by its pairing
+$\varphi\mapsto\ip{{}^sU}{\omega\varphi}$~\cite[\S2]{Bra24a} (Section~\ref{sec:setting}); as
+for distributions, we also allow linear ${}^sU$ that need not be continuous, and the classes
+below consist of these. The map $T\mapsto T^\vee=\omega T$,
+$\ip{T^\vee}{\omega\varphi}=-\ip T\varphi$, is a linear bijection, with inverse ${}^sU\mapsto{}^sU^\wedge=-\omega\,{}^sU$. An operator $P$ acts on
+signumdistributions through its signum partner $P^\vee=\omega P(-\omega)$,
+$P^\vee\,{}^sU=(P\,{}^sU^\wedge)^\vee$, and a division class through
+$\cls{P^{-1}\,{}^sT}=\cls{P^{-1}\,{}^sT^\wedge}^\vee$~\cite[\S4]{Bra24a}. We call ${}^sU$ continuous
+if ${}^sU^\wedge$ is; it is radial if ${}^sU^\wedge$ is signum-radial, and signum-radial if
+${}^sU^\wedge$ is radial~\cite[Definition~10]{Bra24a}.
+
+Multiplication by $x$ and by $r^2$, and the Euler operator, commute with $\omega$, so they are their
+own signum partners. The division problems for signumdistributions are therefore the images under
+$T\mapsto T^\vee$ of those for distributions: the members of a signum class with a property of
+${}^sU^\wedge$ are the images of the members of the distribution class with that property. So
+the solutions transfer, homogeneous or not; only the two symmetries trade places.
+
+\begin{theorem}\label{thm:signum}
+\begin{enumerate}
+  \item A signumdistribution ${}^sS$ satisfies $x\,{}^sS=0$ if and only if ${}^sS=(P(\nabla)\delta)^\vee=\omega\,P(\nabla)\delta$ for a
+    left monogenic $P$; and $r^2\,{}^sS=0$ if and only if this holds with $P$ harmonic.
+  \item Theorems~\ref{thm:unique-x} and~\ref{thm:unique-r2} hold for signumdistributions, with
+    the same exceptional degrees.
+  \item Let $m\ge2$. Theorem~\ref{thm:survivors} holds for signumdistributions with radial and
+    signum-radial exchanged: $\cls{x^{-1}\,{}^sT}$ has at most one continuous radial member;
+    $\cls{r^{-2}\,{}^sT}$ has, for every linear ${}^sT$, at most one continuous signum-radial member
+    homogeneous of degree $k-2$ if and only if $k\neq-m+2$, and at most one radial one if and only if
+    $k\neq-m+1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+A member ${}^sS$ of a signum class with a property of ${}^sS^\wedge$ is the image of a member
+${}^sS^\wedge$ of the distribution class with that property, and $T\mapsto T^\vee$ is injective;
+apply Theorems~\ref{thm:kernel-x}, \ref{thm:kernel-r2}, \ref{thm:unique-x},
+\ref{thm:unique-r2} and~\ref{thm:survivors} to ${}^sS^\wedge$.
+\end{proof}
+
+Part~(3) is the signum half of~\cite[\S6~(i), (iv), (v)]{Bra24a}, with the symmetry read on
+the solution. The same transfer applies to the signum formulas of~\cite[\S\S8.5, 8.9]{Bra24a,Bra25}: since
+${}^sU_\lambda^\wedge=T_\lambda$ and ${}^sT_\lambda^\wedge=-U_\lambda$, they are the images of the
+distribution formulas, and the corrections of Section~\ref{sec:sources}, the poles of row~5
+included, apply to them at the same $\lambda$.
+
+\subsection{The operators \texorpdfstring{$d_j$}{d\_j}}
+
+The Cartesian derivative does not commute with $\omega$. Its signum partner is
+\[
+  d_j=\omega\,\partial_j(-\omega)=x^{-1}e_j+\Bigl(-\frac{x_j}{r^2}\Bigr)+\partial_j
+\]
+\cite[Definition~11]{Bra24a}, which acts on distributions as the class
+$d_jT=\{A-x_jB+\partial_jT:A\in\cls{x^{-1}(e_jT)},\ B\in\cls{r^{-2}T}\}$; the Cartesian derivative of a
+signumdistribution is $\partial_j\,{}^sU=\cls{d_j\,{}^sU^\wedge}^\vee$. \cite[\S9, p.~59]{Bra24a} and
+\cite[\S9, p.~42]{Bra25} state that $d_j$ acts uniquely on all $T_\lambda$ and $U_\lambda$ except
+$U_{-m+1}$, and $d_kd_j$ and $d_j^2$ on all except $T_{-m+2}$ and $U_{-m+1}$.
+
+\begin{proposition}\label{prop:dj}
+\begin{enumerate}
+  \item If $R\in d_jT$, then $R+N\in d_jT$ for every null-solution $N$ of $x$. For
+    $\lambda=1-m-2l$, $R=-U_{\lambda-1}e_j-x_jT_{\lambda-2}+\partial_jT_\lambda$ is a continuous
+    member of $d_jT_\lambda$ homogeneous of degree $\lambda-1$, and for $m\ge2$ so is
+    $R+W^{2l}\delta\neq R$; for $\lambda=-m-2l$, so are
+    $R'=-T_{\lambda-1}e_j+x_jU_{\lambda-2}+\partial_jU_\lambda$ and, for $m\ge2$,
+    $R'+W^{2l+1}\delta\neq R'$ in $d_jU_\lambda$.
+  \item For $m\ge2$ and every $T$, the members $A-x_jB+\partial_jT$ of $d_jT$ with $A$ a
+    signum-radial solution of $xA=e_jT$ and $B$ a radial solution of $r^2B=T$ all coincide. For $T=T_\lambda$, for every
+    $\lambda$, such a member exists: $-U_{\lambda-1}e_j-x_jT_{\lambda-2}+\partial_jT_\lambda$, which
+    off the poles is $-U_{\lambda-1}e_j+(\lambda-1)x_jT_{\lambda-2}$.
+  \item For every $\lambda$, $R'=-T_{\lambda-1}e_j+x_jU_{\lambda-2}+\partial_jU_\lambda$ lies in
+    $d_jU_\lambda$, and for $\lambda\notin\{1-m-2l\}$, the poles of $U_\lambda$ and
+    $\lambda=1-m$, it is $\lambda x_jU_{\lambda-2}$. Let $m\ge2$; then for every $\lambda$,
+    $xA=e_jU_\lambda$ has no signum-radial solution, so no member of
+    $d_jU_\lambda$ has $A$ signum-radial.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) $A+N\in\cls{x^{-1}(e_jT)}$ since $xN=0$. For $T_\lambda$ take $A=-U_{\lambda-1}e_j$, as
+$xU_{\lambda-1}=-T_\lambda$ and $T_\lambda$ is scalar, and $B=T_{\lambda-2}$. For $U_\lambda$ take
+$A=-T_{\lambda-1}e_j+2x_jU_{\lambda-2}$, which solves $xA=e_jU_\lambda$ because
+$e_jU_\lambda+U_\lambda e_j=-2x_jT_{\lambda-1}$, and $B=U_{\lambda-2}$. At these $\lambda$ the
+distributions involved lie off the poles, hence are homogeneous, and $x_j$ raises the degree by
+one while $\partial_j$ lowers it; for $m\ge2$, $W^j\delta$ is a nonzero null-solution of $x$ of
+degree $-m-j$ (Example~\ref{ex:witness}). (2) The signum-radial $A$ is unique by Theorem~\ref{thm:survivors}(i), two
+radial $B$ differ by some $\delta c$ (Lemma~\ref{lem:symmetric-null}), and $x_j\delta=0$. For
+$T_\lambda$, $-U_{\lambda-1}e_j$ is signum-radial and solves $xS=e_jT_\lambda$, and $T_{\lambda-2}$
+is radial with $r^2T_{\lambda-2}=T_\lambda$; off the poles $\partial_jT_\lambda=\lambda
+x_jT_{\lambda-2}$. (3) $R'$ is the member of~(1), which needs no homogeneity; for $\lambda\notin\{1-m-2l\}$,
+where $T_{\lambda-1}$ and $U_{\lambda-2}$ are off their poles,
+$\partial_jU_\lambda=T_{\lambda-1}e_j+(\lambda-1)x_jU_{\lambda-2}$. Since
+$x\Gamma=(m-1)x-\Gamma x$, multiplication by $x$ maps signum-radial distributions to ones
+annihilated by $\Gamma$, so a signum-radial $A$ would give $\Gamma(e_jU_\lambda)=0$. Then
+$e_jU_\lambda=-U_\lambda e_j-2x_jT_{\lambda-1}$ and $\Gamma(U_\lambda e_j)=(m-1)U_\lambda e_j$
+give $2\Gamma(x_jT_{\lambda-1})=-(m-1)U_\lambda e_j$. Reversion $a\mapsto\tilde a$ of $\Cl$,
+applied to the values, fixes scalars and vectors and reverses products, so it changes the sign of
+$\Gamma$ of the scalar distribution $x_jT_{\lambda-1}$ and turns $U_\lambda e_j$ into
+$e_jU_\lambda$; hence also $2\Gamma(x_jT_{\lambda-1})=(m-1)e_jU_\lambda$, and so
+$-2(m-1)x_jT_{\lambda-1}=(m-1)(e_jU_\lambda+U_\lambda e_j)=0$. But $x_jT_t\neq0$ for every
+$t\in\C$: otherwise $L_{jk}(x_jT_t)=-x_kT_t$ gives $x_kT_t=0$ for all $k$, so
+$T_{t+2}=r^2T_t=0$ and $T_{t+2k}=0$ for all $k$, while $T_{t'}\neq0$ for $\operatorname{Re}t'>-m$.
+There $T_{t'}$ is integration against $r^{t'}$, which is locally integrable and nonzero on
+$\R^m\setminus\{0\}$, and a locally integrable function that integrates to zero against every
+test function vanishes almost everywhere.
+\end{proof}
+
+The source writes $d_kd_j$ and $d_j^2$ as explicit operators involving $r^{-2}$ and
+$r^{-4}$~\cite[\S9, p.~59]{Bra24a}; we read the second-order operators as composites: $d_kd_jT$
+is the set of the members of $d_kR$, $R\in d_jT$. The failure on the full class below does not
+depend on this choice; the statements about the symmetric reading do.
+
+\begin{proposition}\label{prop:dj2}
+Let $R_\lambda=-U_{\lambda-1}e_j-x_jT_{\lambda-2}+\partial_jT_\lambda$, the member
+of Proposition~\ref{prop:dj}(2).
+\begin{enumerate}
+  \item For every $\lambda$ and all $k$, $j$, with $\Theta=\partial_jT_{\lambda-2}+x_jT_{\lambda-4}$,
+    \[
+      R''=T_{\lambda-2}e_ke_j-x(2e_jx_kT_{\lambda-4})-x(e_k\Theta)
+        -x_k(-U_{\lambda-3}e_j+\Theta)+\partial_kR_\lambda\in d_kd_jT_\lambda .
+    \]
+    For $\lambda=1-m-2l$, $R''$ is continuous and homogeneous of degree $\lambda-2$, and for
+    $m\ge2$ so is $R''+W^{2l+1}\delta\neq R''$ in $d_kd_jT_\lambda$.
+  \item Let $m\ge2$. For all $k$, $j$ and every $\lambda$, $xA=e_kR_\lambda$ has no signum-radial solution: read
+    with symmetric members, $d_kd_jT_\lambda$ has no value.
+  \item For every $\lambda$ and all $k$, $j$, with $Y^k_\mu=-e_kT_{\mu-1}+2x_kU_{\mu-2}$ and
+    $R'_\lambda=-T_{\lambda-1}e_j+x_jU_{\lambda-2}+\partial_jU_\lambda$, the member of
+    Proposition~\ref{prop:dj}(3),
+    \begin{multline*}
+      R'''=U_{\lambda-2}(e_ke_j+e_je_k)+x_jY^k_{\lambda-2}+\partial_jY^k_\lambda
+        +2x_kY^j_{\lambda-2}\\
+        -x_k\bigl(-T_{\lambda-3}e_j+\partial_jU_{\lambda-2}+3x_jU_{\lambda-4}\bigr)
+        +\partial_kR'_\lambda
+    \end{multline*}
+    lies in $d_kd_jU_\lambda$. For $\lambda=-m-2l$, $R'''$ is continuous and homogeneous of degree
+    $\lambda-2$, and for $m\ge2$ so is $R'''+W^{2l+2}\delta\neq R'''$ in $d_kd_jU_\lambda$. For
+    $m\ge2$, read with symmetric members, $d_kd_jU_\lambda$ has no value, since $d_jU_\lambda$
+    has none.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+In (1) we write down $A$ with $xA=e_kR_\lambda$ and $B$ with $r^2B=R_\lambda$ explicitly, built
+from the families by multiplications and derivatives only, so that no division takes place at
+a pole; (3) does the same for $R'_\lambda$, and (2) extends the reversion argument of
+Proposition~\ref{prop:dj}(3).
+(1) Write $R_\lambda=-U_{\lambda-1}e_j+S$, $S=-x_jT_{\lambda-2}+\partial_jT_\lambda$. Since
+$e_kU_{\lambda-1}=-U_{\lambda-1}e_k-2x_kT_{\lambda-2}$,
+$e_kR_\lambda=U_{\lambda-1}e_ke_j+2e_jx_kT_{\lambda-2}+e_kS$, and
+$r^2\partial_jT=\partial_j(r^2T)-2x_jT$ gives $r^2\Theta=S$. As $xT_{\lambda-2}=U_{\lambda-1}$,
+$-x^2=r^2$ and $r^2T_{\lambda-4}=T_{\lambda-2}$,
+$A=T_{\lambda-2}e_ke_j-x(2e_jx_kT_{\lambda-4})-x(e_k\Theta)$ solves $xA=e_kR_\lambda$, and
+$B=-U_{\lambda-3}e_j+\Theta$ solves $r^2B=R_\lambda$, with no division at a pole. At
+$\lambda=1-m-2l$ none of $T_\lambda$, $T_{\lambda-2}$, $T_{\lambda-4}$, $U_{\lambda-1}$,
+$U_{\lambda-3}$ is at a pole, so $R''$ is homogeneous of degree $\lambda-2$, and for $m\ge2$,
+$W^{2l+1}\delta$ is a nonzero null-solution of $x$ of that degree. (2) As in
+Proposition~\ref{prop:dj}(3), a signum-radial $A$ would give $\Gamma(e_kR_\lambda)=0$. For $k=j$
+the identity of (1) reads $e_jR_\lambda=-U_{\lambda-1}+e_jS'$ with $S'=2x_jT_{\lambda-2}+S$ scalar. If
+$\Gamma(e_jR_\lambda)=0$, right multiplication by $e_j$ gives
+$\Gamma S'=-(m-1)U_{\lambda-1}e_j$, and reversion gives $\Gamma S'=(m-1)e_jU_{\lambda-1}$; as in
+Proposition~\ref{prop:dj}(3) this forces $x_jT_{\lambda-2}=0$. For $k\neq j$ put
+$X=x_kT_{\lambda-2}$ and $V=U_{\lambda-1}$. From $\Gamma=-x\partial-E$ and $\Gamma T_{\lambda-2}=0$,
+$\Gamma X=-Ve_k-X$, and $\Gamma(Ve_ke_j)=(m-1)Ve_ke_j$. Since $X$ and $S$ are scalar,
+$e_kR_\lambda=Ve_ke_j+2Xe_j+Se_k$, and $\Gamma$, acting from the left, commutes with right
+multiplication by constants; so right multiplication of
+$\Gamma(e_kR_\lambda)=0$ by $e_k$ gives $\Gamma S=(m-3)Ve_j-2Xe_je_k$, and then
+\[
+  \Gamma^2S-(m-2)\Gamma S=(m-1)\bigl(Ve_j+2Xe_je_k\bigr).
+\]
+The left side is $-\Delta^*S$, scalar, since $\Delta^*=r^2\Delta-E^2-(m-2)E$ keeps scalars
+scalar. Reversion fixes it, so $e_jV-2Xe_je_k=Ve_j+2Xe_je_k$; with $e_jV=-Ve_j-2x_jT_{\lambda-2}$
+this gives $V=x_jT_{\lambda-2}\,e_j+2Xe_k$, and then $e_kV+Ve_k=-4X$, while it equals $-2X$. So
+$X=0$, which is impossible. (3) By the identity in the proof of Proposition~\ref{prop:dj}(1),
+$xY^k_\mu=e_kU_\mu$. Since $x\partial_j=\partial_jx-e_j$,
+$x\,\partial_jY^k_\lambda=e_k\partial_jU_\lambda-e_jY^k_\lambda$, and
+$e_jY^k_\lambda=-T_{\lambda-1}e_je_k+2x_ke_jU_{\lambda-2}$; as
+$x(U_{\lambda-2}e_je_k)=-T_{\lambda-1}e_je_k$ and $x(2x_kY^j_{\lambda-2})=2x_ke_jU_{\lambda-2}$,
+and $x(U_{\lambda-2}e_ke_j)=-T_{\lambda-1}e_ke_j=-e_kT_{\lambda-1}e_j$,
+$A=U_{\lambda-2}(e_ke_j+e_je_k)+x_jY^k_{\lambda-2}+\partial_jY^k_\lambda+2x_kY^j_{\lambda-2}$
+solves $xA=e_kR'_\lambda$. With $r^2\partial_jU=\partial_j(r^2U)-2x_jU$,
+$B=-T_{\lambda-3}e_j+\partial_jU_{\lambda-2}+3x_jU_{\lambda-4}$ solves $r^2B=R'_\lambda$. At
+$\lambda=-m-2l$ none of $T_{\lambda-1}$, $T_{\lambda-3}$, $U_\lambda$, $U_{\lambda-2}$,
+$U_{\lambda-4}$ is at a pole, so $R'''$ is homogeneous of degree $\lambda-2$, and for $m\ge2$,
+$W^{2l+2}\delta$ is a nonzero null-solution of $x$ of that degree. A symmetric member of
+$d_kd_jU_\lambda$ would need a symmetric member of $d_jU_\lambda$, which
+Proposition~\ref{prop:dj}(3) excludes.
+\end{proof}
+
+The sources' exceptions for $d_j$ and $d_kd_j$, $U_{-m+1}$ and, for $d_kd_j$, $T_{-m+2}$, are
+none of the $\lambda$ at which Propositions~\ref{prop:dj} and~\ref{prop:dj2} find two
+homogeneous members (Table~\ref{tab:sources}, row~6). The printed
+$d_jU_\lambda=\lambda x_jU_{\lambda-2}$ is the member $R'$ of the full class, which at
+$\lambda=-m-2l$ is not unique and which no symmetric reading reaches; the printed
+$d_jT_\lambda$ is, off the poles, the symmetric value of Proposition~\ref{prop:dj}(2).
+
+\section{Formal verification}\label{sec:lean}
+
+The results are proved in Lean~4 (v4.36.0) with Mathlib, on top of the author's library
+\leanm{clifford-analysis-lean}~\cite{Lib}. The repository of this note~\cite{Repo} contains an
+unmodified copy of the 163 library modules the note depends on, at revision
+\texttt{7238bc30} (the transitive import closure of the ten library modules that the note's
+Lean files import), and 47 new modules in \leanm{DivisionByX/}, in eight folders by part of the
+note, with the proofs that are new to this note. The file \leanm{DivisionByX.lean} restates
+every result of this note, as listed in the table below, with its full type, and proves it by a
+library or repository declaration named in its docstring. Some results are formalized through
+others. The first two identities of Lemma~\ref{lem:shift} are proved on moments: the moments
+$\mathrm{mom}_\gamma$ of $xP(\nabla)\delta$ and $r^2P(\nabla)\delta$ are the coefficient
+expressions~\eqref{eq:coeff} times $-(-1)^{|\gamma|}\gamma!$ and $(-1)^{|\gamma|}\gamma!$, and a
+distribution supported at the origin is determined by its moments. Parts (1), (2) and (4) of
+Theorem~\ref{thm:param} are the case $n=1$ of Theorems~\ref{thm:powers-param}
+and~\ref{thm:powers-dim}.
+
+The script \leanm{scripts/check_all.sh} runs all checks. Of these,
+\leanm{scripts/check_axioms.lean} prints the axioms of the restatements and of some of the
+declarations they use (149 declarations, each using only \leanm{propext},
+\leanm{Classical.choice} and \leanm{Quot.sound}), \leanm{scripts/check_paper_names.py} confirms
+that the Lean names in this note are exactly the restatements and that each exists, and the
+others run Mathlib's linters and check for duplicate, unused and removable declarations and
+imports and for the layering of the folders. To reproduce, run \texttt{lake exe cache get} in
+\leanm{lean/}, then \leanm{scripts/check_all.sh}; elan selects Lean v4.36.0 from
+\leanm{lean/lean-toolchain}, and Mathlib is pinned in \leanm{lean/lakefile.lean}. The archived
+release~\cite{Repo} contains the same files. Each printed statement in Table~\ref{tab:sources}
+is an instance of the general result next to it; the released versions of the
+library~\cite{Lib} also state them source by source, with pages, in their files on the sources in
+\leanm{CliffordAnalysis/Literature/}, which are not part of the copy.
+
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.6\textwidth}@{}}
+\toprule
+Result & Restatement in \leanm{DivisionByX.lean} \\
+\midrule
+\endfirsthead
+\toprule
+Result & Restatement in \leanm{DivisionByX.lean} \\
+\midrule
+\endhead
+Section~\ref{sec:setting}, classes & \leanm{coset_depends_on_solution} \\
+Lemma~\ref{lem:shift}, \eqref{eq:moments} & \leanm{point_x}, \leanm{point_r2}, \leanm{point_euler}, \leanm{point_moments} \\
+Theorem~\ref{thm:kernel-x} & \leanm{kernel_x} \\
+Theorem~\ref{thm:kernel-r2} & \leanm{kernel_r2} \\
+Section~\ref{sec:kernel}, Fourier reading & \leanm{kernel_x_fourier}, \leanm{kernel_r2_fourier}, \leanm{monogenic_tempered_polynomial}, \leanm{harmonic_tempered_polynomial} \\
+Example~\ref{ex:witness} & \leanm{fueter_null_solutions} \\
+Remark~\ref{rem:algebraic} & \leanm{linear_solutions_exist}, \leanm{continuity_needed_iff} \\
+Theorem~\ref{thm:solutions} & \leanm{solutions_x} \\
+Proposition~\ref{prop:tempered} & \leanm{tempered_solutions_x}, \leanm{tempered_solutions_r2}, \leanm{tempered_solutions_x_all}, \leanm{tempered_solutions_r2_all}, \leanm{tempered_of_continuous_x}, \leanm{tempered_of_continuous_r2}, \leanm{tempered_continuous} \\
+Proposition~\ref{prop:hom-kernel} & \leanm{kernel_x_homogeneous}, \leanm{kernel_r2_homogeneous} \\
+Corollary~\ref{cor:all-hom} & \leanm{solutions_x_homogeneous}, \leanm{solutions_r2_homogeneous} \\
+Section~\ref{sec:homogeneous}, degree $-m-1$ & \leanm{kernel_x_first_order}, \leanm{low_degree_dimensions} \\
+Table~\ref{tab:summary}, $j=0$ & \leanm{low_degree_dimensions} \\
+Theorem~\ref{thm:unique-x} & \leanm{uniqueness_x} \\
+Theorem~\ref{thm:unique-r2} & \leanm{uniqueness_r2} \\
+Proposition~\ref{prop:hom-exist} & \leanm{existence_x}, \leanm{existence_r2} \\
+Proposition~\ref{prop:obstruction} & \leanm{obstruction_x}, \leanm{obstruction_r2} \\
+Corollary~\ref{cor:flux} & \leanm{flux_x}, \leanm{flux_x_degrees}, \leanm{flux_r2_degrees}, \leanm{flux_radial_form}, \leanm{flux_hormander_normalization}, \leanm{power_flux_any_cutoff_x}, \leanm{power_flux_any_cutoff_r2} \\
+Example~\ref{ex:obstruction} & \leanm{obstruction_example_x}, \leanm{obstruction_example_r2}, \leanm{radial_families_continuous} \\
+Theorem~\ref{thm:survivors} & \leanm{symmetric_unique_x}, \leanm{symmetric_unique_r2_radial}, \leanm{symmetric_unique_r2_signum_radial}, \leanm{symmetric_null_x}, \leanm{symmetric_null_r2_radial}, \leanm{symmetric_null_r2_signum_radial} \\
+Theorem~\ref{thm:param} & \leanm{parametrization_x}, \leanm{parametrization_r2}, \leanm{parametrization_counts}, \leanm{parametrization_dimensions}, \leanm{low_degree_dimensions} \\
+Theorem~\ref{thm:powers} & \leanm{power_kernel_x}, \leanm{power_kernel_r2}, \leanm{power_solutions_x}, \leanm{power_solutions_r2}, \leanm{power_tempered_x}, \leanm{power_tempered_r2}, \leanm{power_fourier_x}, \leanm{power_fourier_r2} \\
+Theorem~\ref{thm:powers-hom} & \leanm{power_uniqueness_x}, \leanm{power_uniqueness_r2}, \leanm{power_existence_x}, \leanm{power_existence_r2}, \leanm{power_degree}, \leanm{power_symmetric_x}, \leanm{power_symmetric_r2} \\
+Proposition~\ref{prop:powers-obstruction} & \leanm{power_obstruction_x}, \leanm{power_obstruction_r2}, \leanm{power_obstruction_examples} \\
+Corollary~\ref{cor:powers-flux} & \leanm{power_flux_x}, \leanm{power_flux_r2}, \leanm{power_flux_test_functions}, \leanm{power_flux_any_cutoff_x}, \leanm{power_flux_any_cutoff_r2} \\
+Theorem~\ref{thm:powers-dim} & \leanm{power_dimension_onto}, \leanm{power_dimension_polynomials}, \leanm{power_dimension_kernels}, \leanm{power_dimension_x}, \leanm{power_dimension_r2}, \leanm{power_dimension_n1}, \leanm{power_solutions_affine_x}, \leanm{power_solutions_affine_r2} \\
+Theorem~\ref{thm:powers-param} & \leanm{power_parametrization_x}, \leanm{power_parametrization_r2} \\
+Section~\ref{sec:readings}, readings & \leanm{coset_depends_on_solution}, \leanm{coset_printed_uniqueness}, \leanm{poles_symmetric_solutions} \\
+Equation~\eqref{eq:witness}; Table~\ref{tab:sources}, row 1 & \leanm{printed_lemma_fails} \\
+Table~\ref{tab:sources}, rows 2--3 & \leanm{printed_uniqueness_x_fails}, \leanm{printed_uniqueness_r2_fails}, \leanm{printed_uniqueness_x_operators_fail}, \leanm{printed_uniqueness_r2_operators_fail} \\
+Corollary~\ref{cor:radial-classes} & \leanm{radial_classes_dr}, \leanm{radial_classes_r2} \\
+Table~\ref{tab:sources}, row 4 & \leanm{radial_fourier_corrected}, \leanm{radial_fourier_extra_member}, \leanm{printed_radial_fourier_fails}, \leanm{radial_fourier_no_loss} \\
+Section~\ref{sec:failures}, downstream & \leanm{downstream_facts} \\
+Section~\ref{sec:failures}, $r^{-2}\delta$, $r^{-4}\delta$ & \leanm{printed_delta_r2_fails}, \leanm{delta_r4_radial} \\
+Section~\ref{sec:failures}, values & \leanm{values_delta}, \leanm{values_components_x_inv} \\
+Lemma~\ref{lem:symmetric-null}; Table~\ref{tab:sources}, row 5 & \leanm{symmetric_null_solutions}, \leanm{poles_symmetric_solutions}, \leanm{poles_radial_operators} \\
+Section~\ref{sec:sources}, away from the origin & \leanm{solutions_agree_off_origin} \\
+Theorem~\ref{thm:signum} & \leanm{signum_transfer}, \leanm{signum_null_x}, \leanm{signum_null_r2}, \leanm{signum_unique}, \leanm{signum_symmetric_unique} \\
+Proposition~\ref{prop:dj} & \leanm{dj_second_member}, \leanm{dj_full_class}, \leanm{dj_symmetric}, \leanm{dj_values}, \leanm{dj_U_no_symmetric} \\
+Proposition~\ref{prop:dj2} & \leanm{dj_second_member}, \leanm{dkdj_T}, \leanm{dkdj_U}, \leanm{dj_U_no_symmetric} \\
+Table~\ref{tab:sources}, row 6 & \leanm{dj_full_class}, \leanm{dj_symmetric}, \leanm{dj_U_no_symmetric}, \leanm{dkdj_T}, \leanm{dkdj_U} \\
+Corollary~\ref{cor:m1} & \leanm{kernel_x_m1} \\
+Proposition~\ref{prop:m1-unique} & \leanm{uniqueness_x_m1}, \leanm{uniqueness_r2_m1} \\
+Appendix~\ref{sec:m1}, existence & \leanm{existence_x_m1}, \leanm{existence_r2_m1} \\
+Proposition~\ref{prop:m1-survivors} & \leanm{symmetric_unique_x_m1}, \leanm{symmetric_unique_r2_radial_m1}, \leanm{symmetric_unique_r2_signum_radial_m1} \\
+Proposition~\ref{prop:m1-powers} & \leanm{power_uniqueness_x_m1}, \leanm{power_uniqueness_r2_m1} \\
+Proposition~\ref{prop:m1-def10} & \leanm{definition10_null_solutions_m1}, \leanm{definition10_unique_x_m1}, \leanm{definition10_unique_r2_even_m1}, \leanm{definition10_unique_r2_odd_m1} \\
+Proposition~\ref{prop:m1-dj} & \leanm{dj_m1_full_class}, \leanm{dj_m1_homogeneous}, \leanm{dj_m1_symmetric}, \leanm{djdj_m1_full_class}, \leanm{djdj_m1_homogeneous}, \leanm{djdj_m1_symmetric} \\
+\bottomrule
+\end{longtable}
+
+\appendix
+
+\section{The case \texorpdfstring{$m=1$}{m=1}}\label{sec:m1}
+
+In one variable the Clifford algebra has the single generator $e_1$, $e_1^2=-1$, and
+$x=e_1x_1$.
+
+\begin{corollary}\label{cor:m1}
+Let $m\ge1$. The null-solutions of $x$ are exactly the $\delta c$ if and only
+if $m=1$.
+\end{corollary}
+
+\begin{proof}
+For $m=1$ the first identity of~\eqref{eq:coeff} reads $(l+1)e_1c_{l+1}=0$; since $e_1^2=-1$,
+$P$ is constant. For $m\ge2$, the
+null-solution $W\delta$ of Example~\ref{ex:witness} is homogeneous of degree $-m-1$, while
+every $\delta c$ is homogeneous of degree $-m$; so $W\delta=\delta c$ would force $W\delta=0$,
+contradicting Example~\ref{ex:witness}.
+\end{proof}
+
+\begin{proposition}\label{prop:m1-unique}
+Let $m=1$ and $k\in\C$. Statement~(1) of Theorem~\ref{thm:unique-x} holds if and only if
+$k\neq0$, and
+statement~(1) of Theorem~\ref{thm:unique-r2} holds if and only if $k\neq0,1$. These are the
+printed conditions $k\neq-m+1$ and $k\neq-m+1,-m+2$.
+\end{proposition}
+
+\begin{proof}
+In one variable a left monogenic polynomial is constant and a harmonic one has degree at
+most one, so by Proposition~\ref{prop:hom-kernel} the only homogeneous null-solutions are
+$\delta c$ (degree $-1$) for $x$, and $\delta c$ (degree $-1$) and $\partial_1\delta\,c'$
+(degree $-2$) for $r^2$. The witnesses, with $T=0$, are $\delta$ at $k=0$ for $x$, and
+$\delta$ at $k=1$ and $\partial\delta=e_1\partial_1\delta$ at $k=0$ for $r^2$.
+\end{proof}
+
+For $m=1$, Proposition~\ref{prop:obstruction} settles existence completely. A
+null-solution of $x$ is some $\delta c$ (Corollary~\ref{cor:m1}), and one of $r^2$ is some
+$\delta c+\partial_1\delta\,c'$, since a harmonic polynomial in one variable has degree at most
+one (Theorem~\ref{thm:kernel-r2}). So the $R$ of the proof of Proposition~\ref{prop:hom-exist}
+has no coefficients of degree $|\beta|\ge1$, and the moments of
+Proposition~\ref{prop:obstruction} can be nonzero only at $|\beta|=0$, that is $k=0$; for
+$r^2$ the same holds with $|\beta|\ge2$ and $|\beta|\in\{0,1\}$, that is $k\in\{0,1\}$.
+Together with Proposition~\ref{prop:m1-unique}: for $m=1$ and a distribution $T$ homogeneous of
+degree $k$, $xS=T$ has exactly one solution homogeneous of degree $k-1$ whenever $k\neq0$, and
+$r^2S=T$ exactly one homogeneous of degree $k-2$ whenever $k\neq0,1$.
+
+In dimension one there are no angular momenta $x_j\partial_k-x_k\partial_j$ with $j\neq k$, and
+$\Gamma=0$ and $m-1=0$, so every distribution is radial and signum-radial and the symmetry
+conditions of Theorem~\ref{thm:survivors} say nothing. For $m=1$ these conditions are weaker
+than~\cite[Definition~10]{Bra24a}, which asks for an even $T$ in (i) and (iv) and an odd one in
+(v);
+Proposition~\ref{prop:m1-survivors} is therefore not a statement about~\cite[\S6~(i), (iv),
+(v)]{Bra24a}; Proposition~\ref{prop:m1-def10} is.
+
+\begin{proposition}\label{prop:m1-survivors}
+Let $m=1$.
+\begin{enumerate}
+  \item[(i)] Statement~(i) of Theorem~\ref{thm:survivors} fails: $0$ and $\delta$ are two
+    signum-radial solutions of $xS=0$.
+  \item[(iv)] The uniqueness in (iv) holds exactly when $k\neq0,1$. The condition
+    $k\neq-m+2=1$ of Theorem~\ref{thm:survivors} misses $k=0$, where $\partial\delta$ is the witness.
+  \item[(v)] The uniqueness in (v) holds exactly when $k\neq0,1$. The condition
+    $k\neq-m+1=0$ of Theorem~\ref{thm:survivors} misses $k=1$, where $\delta$ is the witness.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Every distribution on $\R$ is radial and signum-radial, so (i) is the witness $\delta$ of
+Proposition~\ref{prop:m1-unique} at $k=0$, and (iv), (v) are the statement of
+Proposition~\ref{prop:m1-unique} for $r^2$.
+\end{proof}
+
+\begin{proposition}\label{prop:m1-powers}
+Let $m=1$ and $n\ge1$. The equation $x^nS=T$ has, for every linear $T$, at most one
+solution homogeneous of degree $k-n$ exactly when $k\notin\{0,1,\dots,n-1\}$, and $r^{2n}S=T$
+at most one homogeneous of degree $k-2n$ exactly when $k\notin\{0,1,\dots,2n-1\}$. For $n=1$
+this is Proposition~\ref{prop:m1-unique}.
+\end{proposition}
+
+\begin{proof}
+As in the proof of Theorem~\ref{thm:powers-hom}, two such solutions differ by a homogeneous
+null-solution. For $m=1$, $\partial_\xi^nP=0$ means $\deg P<n$ and $\Delta_\xi^nP=0$ means
+$\deg P<2n$, so the homogeneous null-solutions are the $\partial_1^j\delta\,c$ with $j<n$ (with
+$j<2n$), of degree $-1-j$; the witnesses at the excluded degrees are these $\partial_1^j\delta$.
+\end{proof}
+
+Read with~\cite[Definition~10]{Bra24a}, the symmetry conditions say more for $m=1$: a radial
+distribution depends only on $r=|x_1|$, that is, it is \emph{even},
+$\ip T{\varphi(-\cdot)}=\ip T\varphi$ for every test function $\varphi$, and a signum-radial one
+is \emph{odd}, $\ip T{\varphi(-\cdot)}=-\ip T\varphi$.
+
+\begin{proposition}\label{prop:m1-def10}
+Let $m=1$. Then $\delta c$ is even and $\partial\delta\,c$ is odd for every $c\in\Cl$, and
+\cite[\S6~(i), (iv), (v)]{Bra24a}, with the symmetry on the solution, hold with exactly the
+printed exceptions:
+\begin{enumerate}
+  \item[(i)] for every distribution $T$, $\cls{x^{-1}T}$ has at most one odd member, continuous
+    or not;
+  \item[(iv)] $r^2S=T$ has, for every linear $T$, at most one even solution homogeneous of
+    degree $k-2$ if and only if $k\neq-m+2=1$;
+  \item[(v)] $r^2S=T$ has, for every linear $T$, at most one odd solution homogeneous of
+    degree $k-2$ if and only if $k\neq-m+1=0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+$\ip{\delta c}{\varphi(-\cdot)}=\varphi(0)c$, and $\ip{\partial\delta\,c}{\varphi(-\cdot)}$ changes
+sign since $\frac{d}{dx_1}\varphi(-x_1)=-\varphi'(-x_1)$. A distribution that is both even and
+odd is $0$. Two members of $\cls{x^{-1}T}$ differ by a linear $D$ with $xD=0$, some
+$\delta c$ (Remark~\ref{rem:algebraic}), which is even; if both members are odd, so is the
+difference, which is therefore $0$. Two solutions of $r^2S=T$ differ by a null-solution of
+$r^2$, some $\delta c+\partial\delta\,c'$ (Theorem~\ref{thm:kernel-r2}, a
+harmonic polynomial in one variable having degree at most $1$). If both are even, so is the
+difference, and $\partial\delta\,c'$, even and odd, vanishes; if both are odd, $\delta c$
+vanishes. A homogeneous $\delta c\neq0$ has degree $-1$ and a homogeneous $\partial\delta\,c'\neq0$
+degree $-2$, so the difference of two even solutions is $0$ unless $k-2=-1$, and that of two
+odd ones unless $k-2=-2$. At $k=1$, $r^2S=0$ has the even solutions $0$ and $\delta$; at $k=0$,
+the odd solutions $0$ and $\partial\delta$.
+\end{proof}
+
+The same holds for the signum partner $d=d_1$ of $\partial_1$ (Section~\ref{sec:signum}), and its
+square $d^2$, whose uniqueness~\cite[\S9, p.~59]{Bra24a} states for all $T_\lambda$, $U_\lambda$
+except $U_{-m+1}=U_0$ for $d$, and except $T_{-m+2}=T_1$ and $U_0$ for $d^2$. Reflection $x_1\mapsto-x_1$ fixes
+$r$ and changes the sign of $\omega$, so $T_\lambda$ is even and $U_\lambda$ odd, and $\partial_1$
+exchanges even and odd.
+
+\begin{proposition}\label{prop:m1-dj}
+Let $m=1$ and $d=d_1$.
+\begin{enumerate}
+  \item For every $T$, $dT$ consists of the $\partial_1T+D$ with $D$ linear and $xD=0$, and $d^2T$ contains
+    every $\partial_1^2T+\delta c+\partial_1\delta\,c'$; two members of $dT$, continuous or not,
+    differ by some $\delta c$, two continuous members of $d^2T$ by some
+    $\delta c+\partial_1\delta\,c'$.
+  \item Among the continuous members homogeneous of degree $\lambda-1$, those of $dT_\lambda$
+    and of $dU_\lambda$ are unique exactly when $\lambda\neq0$; among those homogeneous of degree
+    $\lambda-2$, those of $d^2T_\lambda$ and of $d^2U_\lambda$ exactly when $\lambda\notin\{0,1\}$.
+    More generally, for a distribution $T$ homogeneous of degree $k$, $dT$ has at most one
+    continuous member homogeneous of degree $k-1$ exactly when $k\neq0$, and $d^2T$ at most
+    one homogeneous of degree $k-2$ exactly when $k\notin\{0,1\}$.
+    At the poles no member of $dT_\lambda$, $dU_\lambda$, continuous or not, is homogeneous of
+    degree $\lambda-1$, and no continuous member of $d^2T_\lambda$, $d^2U_\lambda$ of degree
+    $\lambda-2$. The printed exceptions miss $T_0$ for
+    $d$, and $T_0$ and $U_1$ for $d^2$.
+  \item With the parity of~\cite[Definition~10]{Bra24a} imposed on the value: for every $T$,
+    $dT$ has at most one odd member, continuous or not, and $dT_\lambda$ has exactly one,
+    $\partial_1T_\lambda$, for every $\lambda$; the continuous
+    even members of $dU_\lambda$ homogeneous of degree $\lambda-1$ are unique exactly when
+    $\lambda\neq0$; the continuous even members of $d^2T_\lambda$ homogeneous of degree
+    $\lambda-2$ exactly when $\lambda\neq1$, and the odd ones of $d^2U_\lambda$ exactly when
+    $\lambda\neq0$. These are the printed exceptions.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Since $x=e_1x_1$ and $r^2=x_1^2$, $x(x_1B)=e_1r^2B$; so for $B\in\cls{r^{-2}T}$, which exists
+(Remark~\ref{rem:algebraic}), $x_1B\in\cls{x^{-1}(e_1T)}$, and the members $A-x_1B+\partial_1T$ of
+$dT$ are $\partial_1T$ plus the linear $D=A-x_1B$ with $xD=0$, each of which occurs. Then
+$d(\partial_1T+\delta c')\ni\partial_1^2T+\partial_1\delta\,c'+\delta c$. A difference of two
+members of $d^2T$ is $\partial_1D+D'$ with $xD=xD'=0$, hence $x_1D=0$ and
+$r^2\partial_1D=\partial_1(x_1^2D)-2x_1D=0$; so $r^2$ annihilates it, and for continuous
+members it is a null-solution of $r^2$. Every linear $D$ with
+$xD=0$ is some $\delta c$ (Remark~\ref{rem:algebraic}), and the null-solutions of $r^2$ are the $\delta c+\partial_1\delta\,c'$ (proof of
+Proposition~\ref{prop:m1-def10}).
+(2) Off its poles $T_\lambda$ is homogeneous of degree $\lambda$, so $\partial_1T_\lambda$ and
+$\partial_1^2T_\lambda$ are homogeneous of degrees $\lambda-1$ and $\lambda-2$; likewise for
+$U_\lambda$. A nonzero homogeneous $\delta c$ has degree $-1$, and $\delta c+\partial_1\delta\,c'$
+is homogeneous only in degree $-1$ or $-2$; so uniqueness fails exactly when the degree of the
+value is one of these, with the witnesses $\delta$ and $\partial_1\delta$ added to
+$\partial_1T_\lambda$, $\partial_1^2T_\lambda$. At a pole, $(E-\lambda)T_\lambda$ is a nonzero
+multiple of $\partial_1^{2l}\delta$ (of $\partial_1^{2l+1}\delta$ for $U_\lambda$), so $(E-\mu)$
+maps the value $\partial_1T_\lambda$ or $\partial_1^2T_\lambda$, $\mu$ its degree, to $\kappa P$
+with $\kappa\neq0$ and $P\neq0$ homogeneous of degree $\mu$; here $\mu\le-2$ for $d$ and
+$\mu\le-3$ for $d^2$, so $\mu\notin\{-1,-2\}$ where $\delta c+\partial_1\delta\,c'$ is added, and
+$\mu\neq-1$ where only $\delta c$ is. Applying $(E+1)(E+2)$, which annihilates
+$\delta c+\partial_1\delta\,c'$, to $(E-\mu)M$ for a member $M$ leaves
+$(\mu+1)(\mu+2)\kappa P\neq0$ (for $d$, $(E+1)$ and $(\mu+1)\kappa P$), so $M$ is not
+homogeneous of degree $\mu$.
+(3) $\delta c$ is even and $\partial_1\delta\,c'$ odd (Proposition~\ref{prop:m1-def10}), and a
+distribution both even and odd vanishes. The values $\partial_1T_\lambda$, $\partial_1U_\lambda$,
+$\partial_1^2T_\lambda$, $\partial_1^2U_\lambda$ are odd, even, even, odd. So the odd members of
+$dT_\lambda$ differ by an odd $\delta c$, which vanishes; the even members of $dU_\lambda$ differ by
+any $\delta c$, and (2) applies; the even members of $d^2T_\lambda$ differ by a $\delta c$, of
+degree $-1$, and the odd ones of $d^2U_\lambda$ by a $\partial_1\delta\,c'$, of degree $-2$.
+\end{proof}
+
+\section*{AI assistance disclosure}
+Claude Opus~5.5 (Anthropic), used through Claude Code, assisted with the
+\leanm{clifford-analysis-lean} library on which this note rests. This included the
+formalization of the sources, in the course of which the errors corrected here were
+found. For this note it assisted with the Lean proofs in the new modules
+(Section~\ref{sec:lean}), with locating the
+published versions of the sources, with the search for related work and the reading of the
+sources for Section~\ref{sec:sources}, and with drafting and revising the manuscript. The
+formal verification is described in Section~\ref{sec:lean}; it is not an independent
+referee review. Responsibility for the mathematical claims, the reading of the sources
+and the manuscript rests with the author.
+
+\begin{thebibliography}{99}
+
+\bibitem{BCRS89}
+F.~Brackx, D.~Constales, A.~Ronveaux and H.~Serras, \emph{On the harmonic and monogenic
+decomposition of polynomials}, J. Symbolic Comput. \textbf{8} (1989), no.~3, 297--304,
+\url{https://doi.org/10.1016/S0747-7171(89)80071-9}.
+
+\bibitem{BDKS05}
+F.~Brackx, B.~De~Knock, H.~De~Schepper and F.~Sommen, \emph{Distributions in Clifford
+analysis: an overview}, in: Clifford Analysis and Applications (Tampere 2004), Tampere Univ.
+of Technology, Inst. of Mathematics, Research Report~82, 2006, 59--73.
+
+\bibitem{BDS82}
+F.~Brackx, R.~Delanghe and F.~Sommen, \emph{Clifford Analysis}, Research Notes in Math.
+\textbf{76}, Pitman, Boston, 1982.
+
+\bibitem{BDS04}
+F.~Brackx, R.~Delanghe and F.~Sommen, \emph{Spherical means and distributions in Clifford
+analysis}, in: T.~Qian et al. (eds.), Advances in Analysis and Geometry, Trends in
+Mathematics, Birkh\"auser, Basel, 2004, 65--96.
+
+\bibitem{BSV17}
+F.~Brackx, F.~Sommen and J.~Vindas, \emph{On the radial derivative of the delta
+distribution}, Complex Anal. Oper. Theory \textbf{11} (2017), no.~5, 1035--1057,
+\url{https://doi.org/10.1007/s11785-017-0638-8}.
+
+\bibitem{Bra18}
+F.~Brackx, \emph{Distributions: a spherical co-ordinates approach},
+arXiv:1801.07393, version of 5 March 2020.
+
+\bibitem{Bra19}
+F.~Brackx, \emph{Radial and angular derivatives of distributions}, in: S.~Bernstein (ed.),
+Topics in Clifford Analysis, Trends in Mathematics, Birkh\"auser, Cham, 2019, 141--171.
+
+\bibitem{Bra24a}
+F.~Brackx, \emph{Two families of Clifford distributions revisited},
+arXiv:2402.03825 [math.CA], 2024; cited from the author's version of 21 March 2024.
+
+\bibitem{Bra24b}
+F.~Brackx, \emph{Integral transforms of signumdistributions}, Complex Anal. Oper. Theory
+\textbf{18} (2024), no.~8, Paper No.~171,
+\url{https://doi.org/10.1007/s11785-024-01607-0}; cited from the author's manuscript of
+29 February 2024.
+
+\bibitem{Bra24c}
+F.~Brackx, \emph{Calculus for the delta distribution}, Contemporary Mathematics
+\textbf{5} (2024), no.~4, 5238--5327,
+\url{https://doi.org/10.37256/cm.5420244698}.
+
+\bibitem{Bra25}
+F.~Brackx, \emph{Clifford distributions revisited}, Axioms \textbf{14} (2025), no.~7, 533,
+\url{https://doi.org/10.3390/axioms14070533}; the published version of~\cite{Bra24a}, cited
+with the pages of this version.
+
+\bibitem{Lib}
+M.~Brackx, \emph{Clifford Analysis in Lean}, Zenodo,
+\url{https://doi.org/10.5281/zenodo.22814355}.
+
+\bibitem{Repo}
+M.~Brackx, \emph{Division by the vector variable in Clifford distribution theory: Lean
+formalization}, Zenodo, 2026, \url{https://doi.org/10.5281/zenodo.25051468}; source at
+\url{https://github.com/brackxm/clifford-division-by-x-lean}.
+
+\bibitem{DSS92}
+R.~Delanghe, F.~Sommen and V.~Sou\v{c}ek, \emph{Clifford Algebra and Spinor-Valued
+Functions}, Kluwer, Dordrecht, 1992.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language},
+in: Automated Deduction -- CADE~28, Lecture Notes in Comput. Sci. \textbf{12699},
+Springer, 2021, 625--635, \url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+
+\bibitem{Fis18}
+E.~Fischer, \emph{\"Uber die Differentiationsprozesse der Algebra}, J. Reine Angew. Math.
+\textbf{148} (1918), 1--78.
+
+\bibitem{GS64}
+I.~M.~Gel'fand and G.~E.~Shilov, \emph{Generalized Functions, Vol.~1: Properties and
+Operations}, Academic Press, New York, 1964.
+
+\bibitem{Hor58}
+L.~H\"ormander, \emph{On the division of distributions by polynomials}, Ark. Mat.
+\textbf{3} (1958), 555--568.
+
+\bibitem{Hor83}
+L.~H\"ormander, \emph{The Analysis of Linear Partial Differential Operators~I},
+Grundlehren Math. Wiss. \textbf{256}, Springer, Berlin, 1983.
+
+\bibitem{Loj59}
+S.~\L{}ojasiewicz, \emph{Sur le probl\`eme de la division}, Studia Math. \textbf{18}
+(1959), 87--136.
+
+\bibitem{Mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, in: Proceedings of the 9th
+ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM,
+2020, 367--381, \url{https://doi.org/10.1145/3372885.3373824}.
+
+\bibitem{Sch66}
+L.~Schwartz, \emph{Th\'eorie des distributions}, Hermann, Paris, 1966.
+
+\bibitem{Sha89}
+H.~S.~Shapiro, \emph{An algebraic theorem of E.~Fischer, and the holomorphic Goursat problem},
+Bull. London Math. Soc. \textbf{21} (1989), 513--537.
+
+\bibitem{Som08}
+F.~Sommen, \emph{Fourier--Borel transforms in Clifford analysis and the dual Fischer
+decomposition}, in: T.~E.~Simos, G.~Psihoyios and Ch.~Tsitouras (eds.), Numerical Analysis and
+Applied Mathematics (ICNAAM 2008), AIP Conf. Proc. \textbf{1048}, 2008, 695--696,
+\url{https://doi.org/10.1063/1.2991023}.
+
+\end{thebibliography}
+
+\end{document}
